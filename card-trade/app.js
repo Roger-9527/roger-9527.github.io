@@ -1,13 +1,12 @@
 // ===== 假資料（之後換成 API） =====
-const games = Array.from({ length: 10 }, (_, i) => ({
+const games = Array.from({ length: 12 }, (_, i) => ({
   name: `遊戲 ${i + 1}`,
   badge: i < 4 ? "即將發售" : i < 9 ? "新發售" : "",
 }));
 
 // ===== 遊戲分類列 =====
 function renderGames() {
-  const list = document.getElementById("gameList");
-  list.innerHTML = games
+  document.getElementById("gameList").innerHTML = games
     .map(
       (g) => `
       <div class="game-item">
@@ -18,14 +17,32 @@ function renderGames() {
     .join("");
 }
 
-// ===== 兩欄瀑布流：每張卡放到較矮的那一欄 =====
-const colLeft = document.getElementById("colLeft");
-const colRight = document.getElementById("colRight");
-let page = 0;
-let loading = false;
+// ===== 瀑布流：欄數依寬度，每張卡放進最矮的那一欄 =====
+const feed = document.getElementById("feed");
+let cards = []; // 已產生的卡片資料（高度），換欄數時重排用
+let cols = [];
 
-function createCard() {
-  const h = 160 + Math.floor(Math.random() * 140); // 佔位圖高度
+function getColCount() {
+  const w = feed.clientWidth;
+  if (w < 640) return 2;
+  if (w < 900) return 3;
+  return 4;
+}
+
+function buildCols() {
+  const n = getColCount();
+  if (cols.length === n) return false;
+  feed.innerHTML = "";
+  cols = Array.from({ length: n }, () => {
+    const c = document.createElement("div");
+    c.className = "feed-col";
+    feed.appendChild(c);
+    return c;
+  });
+  return true;
+}
+
+function createCard(h) {
   const el = document.createElement("div");
   el.className = "card";
   el.innerHTML = `
@@ -37,21 +54,28 @@ function createCard() {
   return el;
 }
 
-function loadMore(count = 10) {
-  if (loading) return;
-  loading = true;
+function placeCard(h) {
+  const shortest = cols.reduce((a, b) => (a.offsetHeight <= b.offsetHeight ? a : b));
+  shortest.appendChild(createCard(h));
+}
+
+function loadMore(count = 12) {
   for (let i = 0; i < count; i++) {
-    const target = colLeft.offsetHeight <= colRight.offsetHeight ? colLeft : colRight;
-    target.appendChild(createCard());
+    const h = 160 + Math.floor(Math.random() * 140); // 佔位圖高度
+    cards.push(h);
+    placeCard(h);
   }
-  page++;
-  loading = false;
+}
+
+function relayout() {
+  if (buildCols()) cards.forEach(placeCard);
 }
 
 // 捲到底自動載入
 window.addEventListener("scroll", () => {
   if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) loadMore();
 });
+window.addEventListener("resize", relayout);
 
 // ===== 分頁切換（共用） =====
 function bindTabs(selector) {
@@ -60,20 +84,14 @@ function bindTabs(selector) {
       document.querySelectorAll(selector).forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       // TODO: 依分頁重新載入資料
-      colLeft.innerHTML = colRight.innerHTML = "";
+      cards = [];
+      cols = [];
+      buildCols();
       loadMore();
     });
   });
 }
 
-// ===== 浮動元素 / 彈窗 =====
-document.getElementById("floatClose").addEventListener("click", (e) => {
-  e.stopPropagation();
-  document.getElementById("floatBtn").style.display = "none";
-});
-document.getElementById("modalClose").addEventListener("click", () => {
-  document.getElementById("modal").classList.remove("show");
-});
 document.getElementById("searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
   // TODO: 搜尋
@@ -83,5 +101,5 @@ document.getElementById("searchForm").addEventListener("submit", (e) => {
 renderGames();
 bindTabs(".top-tab");
 bindTabs(".post-tab");
-loadMore(12);
-document.getElementById("modal").classList.add("show");
+buildCols();
+loadMore(16);

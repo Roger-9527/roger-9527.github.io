@@ -11,74 +11,46 @@
 
     <!-- ===== 頂部區 ===== -->
     <header class="top">
-      <!-- 頂部分頁：追蹤 / 探索 / 附近 -->
-      <nav class="top-tabs">
-        <button class="top-tab" data-tab="follow">追蹤</button>
-        <button class="top-tab active" data-tab="explore">探索</button>
-        <button class="top-tab" data-tab="nearby">附近</button>
-      </nav>
+      <div class="top-row">
+        <div class="logo">卡牌交易</div>
 
-      <!-- 搜尋列 -->
-      <form class="search" id="searchForm">
-        <input type="text" placeholder="卡名 / 編號 / 用戶名稱 / ID" />
-        <button type="submit" class="search-btn" aria-label="搜尋">🔍</button>
-      </form>
+        <!-- 搜尋列 -->
+        <form class="search" id="searchForm">
+          <input type="text" placeholder="卡名 / 編號 / 用戶名稱 / ID" />
+          <button type="submit" class="search-btn" aria-label="搜尋">🔍</button>
+        </form>
 
-      <!-- 遊戲分類（橫向捲動） -->
-      <div class="game-list" id="gameList">
-        <!-- 由 app.js 產生 -->
-      </div>
-
-      <!-- 貼文分類 + 遊戲篩選 -->
-      <div class="filter-bar">
-        <div class="post-tabs" id="postTabs">
-          <button class="post-tab active">最新</button>
-          <button class="post-tab">出售</button>
-          <button class="post-tab">展示</button>
-          <button class="post-tab">情報</button>
-          <button class="post-tab">雜談</button>
-          <button class="post-tab">活動</button>
-        </div>
-        <select class="game-select">
-          <option>全部遊戲</option>
-        </select>
+        <!-- 頂部分頁：追蹤 / 探索 / 附近 -->
+        <nav class="top-tabs">
+          <button class="top-tab" data-tab="follow">追蹤</button>
+          <button class="top-tab active" data-tab="explore">探索</button>
+          <button class="top-tab" data-tab="nearby">附近</button>
+        </nav>
       </div>
     </header>
 
-    <!-- ===== 主內容：兩欄瀑布流 ===== -->
-    <main class="feed" id="feed">
-      <div class="feed-col" id="colLeft"></div>
-      <div class="feed-col" id="colRight"></div>
-    </main>
+    <!-- 遊戲分類（橫向捲動） -->
+    <section class="game-list" id="gameList">
+      <!-- 由 app.js 產生 -->
+    </section>
 
-    <!-- ===== 浮動元素 ===== -->
-    <div class="login-banner" id="loginBanner">
-      <span>登入享受更多功能</span>
-      <button class="btn-yellow">立即登入</button>
-    </div>
-
-    <button class="float-btn" id="floatBtn">
-      批量<br />購買
-      <span class="float-close" id="floatClose">×</span>
-    </button>
-
-    <!-- ===== 底部導覽列 ===== -->
-    <nav class="bottom-nav">
-      <a class="nav-item active" href="#"><span class="nav-icon">🪐</span>探索</a>
-      <a class="nav-item" href="#"><span class="nav-icon">🛍️</span>卡片</a>
-      <button class="nav-add" aria-label="新增">＋</button>
-      <a class="nav-item" href="#"><span class="nav-icon">💬</span>通知</a>
-      <a class="nav-item" href="#"><span class="nav-icon">👤</span>我的</a>
-    </nav>
-
-    <!-- ===== 彈窗（功能更新公告） ===== -->
-    <div class="modal-mask" id="modal">
-      <div class="modal">
-        <h3>功能更新</h3>
-        <div class="modal-body">公告內容</div>
-        <button class="btn-yellow" id="modalClose">我知道了</button>
+    <!-- 貼文分類 + 遊戲篩選 -->
+    <div class="filter-bar">
+      <div class="post-tabs">
+        <button class="post-tab active">最新</button>
+        <button class="post-tab">出售</button>
+        <button class="post-tab">展示</button>
+        <button class="post-tab">情報</button>
+        <button class="post-tab">雜談</button>
+        <button class="post-tab">活動</button>
       </div>
+      <select class="game-select">
+        <option>全部遊戲</option>
+      </select>
     </div>
+
+    <!-- ===== 主內容：瀑布流（欄數依螢幕寬度） ===== -->
+    <main class="feed" id="feed"></main>
 
   </div>
   <script src="app.js"></script>
