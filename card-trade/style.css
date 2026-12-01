@@ -75,18 +75,54 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
   padding: 6px 10px; border-radius: 16px;
 }
 
-/* ---------- 瀑布流 ---------- */
-.feed { display: flex; align-items: flex-start; gap: var(--gap); }
-.feed-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+/* ---------- 版本選中 / 資訊 ---------- */
+.game-item.active .game-icon { border: 2px solid var(--text); }
+.game-item.active { font-weight: 700; }
+.game-icon { display: flex; align-items: center; justify-content: center; }
+.game-icon-text { font-weight: 800; font-size: 16px; }
+
+.pack-info { padding: 8px 0 4px; }
+.pack-info h2 { font-size: 22px; }
+.pack-info small { font-size: 14px; color: var(--sub); font-weight: 400; margin-left: 6px; }
+.pack-info p { font-size: 13px; color: var(--sub); margin-top: 4px; }
+
+/* ---------- 卡片清單 ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--gap);
+}
+.card-img { aspect-ratio: 600 / 850; display: flex; align-items: center; justify-content: center; position: relative; }
+.card-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rare-badge {
+  position: absolute; top: 6px; left: 6px; z-index: 1;
+  background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 2px 6px; border-radius: 6px;
+}
+.rare-tag { font-size: 28px; font-weight: 800; color: rgba(0,0,0,.35); }
+.rare-MUR { background: linear-gradient(135deg, #ffe259, #ffa751); }
+.rare-SAR { background: linear-gradient(135deg, #f8b5d9, #b8a8ff); }
+.rare-SR  { background: linear-gradient(135deg, #e0e0e0, #c9c9c9); }
+.rare-AR  { background: #d9f2e6; }
+.rare-RR  { background: #ffe9b3; }
+.rare-R   { background: #e1ecff; }
+.rare-U   { background: #ececec; }
+.rare-C   { background: var(--gray); }
+.rare-原盒, .rare-散包 { background: #dfe7ee; }
+.rare-原盒 .rare-tag, .rare-散包 .rare-tag { font-size: 22px; }
+.card-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price { color: #e53935; font-weight: 700; font-size: 14px; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--sub); padding: 40px 0; }
+.source { margin-top: 24px; font-size: 12px; color: var(--sub); text-align: center; }
+.source a { color: inherit; }
+
 .card {
   background: #fff; border-radius: 10px; overflow: hidden;
   border: 1px solid var(--border);
   transition: box-shadow .15s, transform .15s;
 }
 .card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-2px); }
-.card-img { background: var(--gray); }
 .card-body { padding: 10px; }
-.card-title { height: 16px; background: var(--gray); border-radius: 4px; margin-bottom: 8px; }
 .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sub); }
 .avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--border); }
 
@@ -100,4 +136,6 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
   .game-item { width: 60px; font-size: 11px; }
   .game-icon { width: 52px; height: 52px; border-radius: 12px; }
   .post-tab, .game-select { font-size: 13px; padding: 4px 10px; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .card-name { font-size: 13px; }
 }
