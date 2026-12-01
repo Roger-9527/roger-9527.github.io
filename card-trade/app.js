@@ -99,7 +99,6 @@ document.getElementById("searchForm").addEventListener("submit", (e) => {
 
 // ===== 初始化 =====
 renderGames();
-bindTabs(".top-tab");
 bindTabs(".post-tab");
 buildCols();
 loadMore(16);
