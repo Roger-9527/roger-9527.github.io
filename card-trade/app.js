@@ -55,6 +55,13 @@ function renderRareTabs() {
   );
 }
 
+// ===== 卡圖網址（直接讀卡拍拍圖片伺服器） =====
+const IMG_BASE = "https://static.kapaipai.tw/image/card/";
+function cardImageUrl(d, [no, name, rare]) {
+  const key = no === "000P" ? `000P-${d.packId}` : d.noSuffix.includes(name) ? name : `${name}-${d.packId}`;
+  return `${IMG_BASE}${d.gameCode}/${encodeURIComponent(key)}/${d.packId}/${no}/${encodeURIComponent(rare)}.jpg`;
+}
+
 // ===== 卡片清單 =====
 function renderCards() {
   const grid = document.getElementById("cardGrid");
@@ -74,14 +81,21 @@ function renderCards() {
   grid.innerHTML = cards.length
     ? cards
         .map(
-          ([no, name, rare, price]) => `
+          (c) => {
+            const [no, name, rare, price] = c;
+            return `
       <div class="card">
-        <div class="card-img rare-${rare}"><span class="rare-tag">${rare}</span></div>
+        <div class="card-img rare-${rare}">
+          <span class="rare-tag">${rare}</span>
+          <img src="${cardImageUrl(d, c)}" alt="${name}" loading="lazy" onerror="this.remove()" />
+          <span class="rare-badge">${rare}</span>
+        </div>
         <div class="card-body">
           <div class="card-name">${name}</div>
           <div class="card-meta"><span>${no}</span><span class="price">$${price.toLocaleString()}</span></div>
         </div>
-      </div>`
+      </div>`;
+          }
         )
         .join("")
     : `<p class="empty">沒有符合的卡片</p>`;
@@ -90,7 +104,7 @@ function renderCards() {
 function renderSource() {
   const d = state.pack.data;
   document.getElementById("source").innerHTML = d
-    ? `資料來源：<a href="https://trade.kapaipai.tw/" target="_blank" rel="noopener">卡拍拍</a>（${d.fetchedAt} 擷取，價格為當時最低價，僅供參考）`
+    ? `資料與卡圖來源：<a href="https://trade.kapaipai.tw/" target="_blank" rel="noopener">卡拍拍</a>（${d.fetchedAt} 擷取，價格為當時最低價，僅供參考）・卡圖版權屬原權利人`
     : "";
 }
 
