@@ -16,36 +16,39 @@
 
         <!-- 搜尋列 -->
         <form class="search" id="searchForm">
-          <input type="text" placeholder="卡名 / 編號 / 用戶名稱 / ID" />
+          <input type="text" id="searchInput" placeholder="卡名 / 編號" />
           <button type="submit" class="search-btn" aria-label="搜尋">🔍</button>
         </form>
       </div>
     </header>
 
-    <!-- 遊戲分類（橫向捲動） -->
+    <!-- 版本分類（橫向捲動） -->
     <section class="game-list" id="gameList">
       <!-- 由 app.js 產生 -->
     </section>
 
-    <!-- 貼文分類 + 遊戲篩選 -->
+    <!-- 目前版本資訊 -->
+    <section class="pack-info" id="packInfo"></section>
+
+    <!-- 稀有度篩選 + 排序 -->
     <div class="filter-bar">
-      <div class="post-tabs">
-        <button class="post-tab active">最新</button>
-        <button class="post-tab">出售</button>
-        <button class="post-tab">展示</button>
-        <button class="post-tab">情報</button>
-        <button class="post-tab">雜談</button>
-        <button class="post-tab">活動</button>
+      <div class="post-tabs" id="rareTabs">
+        <!-- 由 app.js 產生 -->
       </div>
-      <select class="game-select">
-        <option>全部遊戲</option>
+      <select class="game-select" id="sortSelect">
+        <option value="no">依編號</option>
+        <option value="price-desc">價格高→低</option>
+        <option value="price-asc">價格低→高</option>
       </select>
     </div>
 
-    <!-- ===== 主內容：瀑布流（欄數依螢幕寬度） ===== -->
-    <main class="feed" id="feed"></main>
+    <!-- ===== 卡片清單 ===== -->
+    <main class="card-grid" id="cardGrid"></main>
+
+    <footer class="source" id="source"></footer>
 
   </div>
+  <script src="data-m6.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
