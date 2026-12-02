@@ -127,6 +127,19 @@ $("collGrid").addEventListener("click", async (e) => {
   } catch (err) { toast(err.message); }
 });
 
+// 一鍵取得所有卡（每張各 1 張，原盒／散包除外；已經有的不會重複給）
+$("grantAllBtn").addEventListener("click", async () => {
+  const all = PACK_M6.cards
+    .filter(([, , rare]) => rare !== "原盒" && rare !== "散包")
+    .map(([cardNo, cardName, rare]) => ({ packId: PACK_M6.packId, cardNo, cardName, rare }));
+  if (!confirm(`取得「${PACK_M6.packName}」全部 ${all.length} 張卡（每張 1 張，已經有的不會重複給）？`)) return;
+  try {
+    const added = await Store.grantCards(all);
+    toast(added ? `🎁 取得了 ${added} 張新卡！` : "你已經擁有全部的卡了");
+    renderLobby();
+  } catch (err) { toast(err.message); }
+});
+
 $("energyPick").addEventListener("click", async (e) => {
   if (e.target.closest("#energyAuto")) { await Store.saveDeckEnergy(null); return renderLobby(); }
   const b = e.target.closest("[data-e]");

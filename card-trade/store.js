@@ -262,6 +262,22 @@ const Store = (() => {
       write(K_DECK(u.id), clean);
       return clean;
     },
+    // 一鍵取得卡片（示範用）：每張卡各給 1 張，已經有的（同編號＋稀有度）就跳過，重複按不會一直變多
+    async grantCards(cards) {
+      const u = requireUser();
+      const coll = collectionOf(u);
+      const owned = new Set(coll.map((c) => `${c.packId}|${c.cardNo}|${c.rare}`));
+      let added = 0;
+      cards.forEach((c) => {
+        const key = `${c.packId}|${c.cardNo}|${c.rare}`;
+        if (owned.has(key)) return;
+        owned.add(key);
+        coll.push({ uid: newId(), ...card(c), from: "grant", at: now() });
+        added++;
+      });
+      write(K_COLL(u.id), coll);
+      return added;
+    },
     // 牌組的能量屬性（1～3 種），null 代表自動
     async getDeckEnergy() {
       return read("ct_deck_energy_" + requireUser().id, null);

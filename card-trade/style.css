@@ -484,6 +484,9 @@ body.fx-lock { overflow: hidden; }
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200;
   background: #222; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3);
 }
+.deck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.deck-head h2 { margin-bottom: 0; }
+
 /* ---------- 對戰 v2：能量、屬性、選取 ---------- */
 .e {
   display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>卡牌對戰</title>
-  <link rel="stylesheet" href="style.css?v=battle2" />
+  <link rel="stylesheet" href="style.css?v=grant1" />
 </head>
 <body>
   <div class="app">
@@ -30,7 +30,10 @@
     <div id="vLobby" hidden>
       <div class="battle-lobby">
         <section class="panel">
-          <h2>我的牌組 <small id="deckCount"></small></h2>
+          <div class="deck-head">
+            <h2>我的牌組 <small id="deckCount"></small></h2>
+            <button class="btn-primary" id="grantAllBtn">🎁 一鍵取得所有卡</button>
+          </div>
           <p class="muted">從收藏挑 <strong id="deckSize"></strong> 張（同名最多 2 張，至少 1 張基礎寶可夢）。點卡片加入／移除，牌組裡的卡不能當賭注。</p>
           <div class="deck-errors" id="deckErrors"></div>
           <div class="energy-row"><span>能量屬性（1～3 種）：</span><span id="energyPick"></span></div>
@@ -109,10 +112,11 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="store.js?v=battle2"></script>
+  <script src="data-m6.js?v=kuji1"></script>
+  <script src="store.js?v=grant1"></script>
   <script src="card-data.js?v=battle2"></script>
   <script src="battle-engine.js?v=battle2"></script>
   <script src="net.js?v=battle1"></script>
-  <script src="battle.js?v=battle2"></script>
+  <script src="battle.js?v=grant1"></script>
 </body>
 </html>
