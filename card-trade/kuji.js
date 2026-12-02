@@ -139,35 +139,35 @@ async function doDraw(no) {
     return;
   }
 
-  // 翻籤動畫
-  openModal(`
-    <div class="flip" id="flip">
-      <div class="flip-inner">
-        <div class="flip-face back">第 ${rec.ticketNo} 號籤<br /><small>翻開中…</small></div>
-        <div class="flip-face front">
-          <span class="tier-badge big">${esc(rec.tier)}</span>
-          <img src="${cardImg(rec.card.packId, rec.card.cardNo, rec.card.rare)}" alt="" />
-        </div>
-      </div>
-    </div>
-    <div id="result" class="result" hidden>
-      <h3>🎉 抽中 ${esc(rec.tier)}！</h3>
-      <p><strong>${esc(rec.card.cardName)}</strong>（${esc(rec.card.cardNo)}・${esc(rec.card.rare)}）</p>
-      ${rec.lastPrize ? `
-        <div class="last-won big">🏆 你抽到最後一張籤！<br />額外獲得最後賞：<strong>${esc(rec.lastPrize.cardName)}</strong>（${esc(rec.lastPrize.rare)}）</div>
-        <img class="last-img" src="${cardImg(rec.lastPrize.packId, rec.lastPrize.cardNo, rec.lastPrize.rare)}" alt="" />` : ""}
-      <div class="form-actions center">
-        <button class="btn-ghost" id="closeBtn">關閉</button>
-        ${rec.lastPrize ? "" : `<button class="btn-primary" id="againBtn">再抽一張</button>`}
-      </div>
-    </div>`);
-  setTimeout(() => $("flip").classList.add("flipped"), 400);
-  setTimeout(() => {
-    $("result").hidden = false;
-    busy = false;
-    $("closeBtn").onclick = () => { closeModal(); reload(); };
-    if ($("againBtn")) $("againBtn").onclick = async () => { await reload(); if (Store.remainingOf(box) > 0) confirmDraw(null); else closeModal(); };
-  }, 1300);
+  // 抽卡演出（draw-fx.js）
+  closeModal();
+  busy = true;
+  const info = (c) => ({
+    name: c.cardName,
+    no: c.cardNo,
+    rare: c.rare,
+    img: cardImg(c.packId, c.cardNo, c.rare),
+    refPrice: refPrice(c),
+  });
+  const action = await DrawFX.play({
+    boxTitle: box.title,
+    ticketNo: rec.ticketNo,
+    tier: rec.tier,
+    card: info(rec.card),
+    lastPrize: rec.lastPrize ? info(rec.lastPrize) : null,
+    canAgain: Store.remainingOf(await Store.getBox(boxId)) > 0,
+  });
+  busy = false;
+  await reload();
+  if (action === "again" && Store.remainingOf(box) > 0) confirmDraw(null);
+}
+
+// 參考價：從卡片資料（data-m6.js 等）查
+function refPrice(c) {
+  const packs = typeof PACK_M6 !== "undefined" ? [PACK_M6] : [];
+  const p = packs.find((p) => p.packId === c.packId);
+  const row = p && p.cards.find((r) => r[0] === c.cardNo && r[2] === c.rare);
+  return row ? row[3] : null;
 }
 
 async function reload() {
