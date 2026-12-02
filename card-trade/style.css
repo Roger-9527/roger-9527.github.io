@@ -14,6 +14,7 @@ body {
   background: #fafafa;
 }
 button { font: inherit; border: none; background: none; cursor: pointer; }
+[hidden] { display: none !important; }
 
 .app {
   max-width: 1200px;
@@ -138,4 +139,78 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
   .post-tab, .game-select { font-size: 13px; padding: 4px 10px; }
   .card-grid { grid-template-columns: repeat(2, 1fr); }
   .card-name { font-size: 13px; }
+}
+
+/* =====================================================================
+   上架後台 / 前台上架區
+   ===================================================================== */
+a.logo { color: inherit; text-decoration: none; }
+.top-link {
+  margin-left: auto; white-space: nowrap; text-decoration: none; color: var(--text);
+  font-size: 14px; font-weight: 700; background: var(--yellow); padding: 8px 14px; border-radius: 18px;
+}
+.admin-title { font-size: 15px; color: var(--sub); }
+.user-area { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.demo-note {
+  margin: 12px 0; padding: 8px 12px; font-size: 13px; color: #8a6d00;
+  background: #fff8c4; border: 1px solid #f3e28a; border-radius: 8px;
+}
+
+.panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.panel h2 { font-size: 18px; margin-bottom: 14px; }
+.panel h2 small { font-size: 14px; color: var(--sub); font-weight: 400; }
+.login-panel { max-width: 380px; margin: 40px auto; }
+.admin-layout { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; flex: 1; }
+.form input, .form select, .form textarea {
+  font: inherit; font-weight: 400; font-size: 14px;
+  padding: 9px 10px; border: 1px solid #d6d6d6; border-radius: 8px; background: #fff; width: 100%;
+}
+.form input:focus, .form select:focus, .form textarea:focus { outline: 2px solid var(--yellow); border-color: #d4bb00; }
+.form-row { display: flex; gap: 12px; }
+.form-actions { display: flex; gap: 10px; }
+.form-error { color: #e53935; font-size: 13px; min-height: 1em; }
+
+.btn-primary { background: var(--text); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 20px; }
+.btn-ghost { border: 1px solid var(--border); background: #fff; padding: 6px 12px; border-radius: 16px; font-size: 13px; }
+.btn-danger { border: 1px solid #f3c2c0; color: #e53935; background: #fff; padding: 6px 12px; border-radius: 16px; font-size: 13px; }
+
+.card-preview {
+  font-size: 13px; color: var(--sub); padding: 10px; border: 1px dashed #d6d6d6; border-radius: 8px;
+}
+.card-preview.has-card { display: flex; gap: 12px; align-items: center; color: var(--text); border-style: solid; }
+.card-preview img { width: 72px; border-radius: 4px; }
+.ref-price { color: var(--sub); margin-top: 4px; }
+.photo-preview { display: flex; align-items: center; gap: 10px; }
+.photo-preview img { width: 96px; border-radius: 6px; }
+
+.my-list { display: flex; flex-direction: column; gap: 10px; }
+.my-item { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.my-item.is-off { opacity: .55; }
+.my-item img { width: 60px; height: 84px; object-fit: cover; border-radius: 4px; background: var(--gray); }
+.my-info { flex: 1; min-width: 0; font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.my-actions { display: flex; flex-direction: column; gap: 6px; }
+.muted { color: var(--sub); font-size: 12px; }
+
+/* 前台：最新上架 */
+.listing-section { padding: 12px 0 4px; }
+.listing-section h2 { font-size: 18px; margin-bottom: 10px; }
+.listing-row { display: flex; gap: var(--gap); overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.listing-card { flex: 0 0 150px; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.listing-card img { width: 100%; aspect-ratio: 600 / 850; object-fit: cover; display: block; background: var(--gray); }
+.listing-card .lc-body { padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+.listing-card .lc-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.on-sale { font-size: 12px; color: #2e7d32; margin-top: 4px; }
+
+@media (max-width: 800px) {
+  .admin-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .panel { padding: 14px; }
+  .form-row { flex-direction: column; }
+  .my-item { flex-wrap: wrap; }
+  .my-actions { flex-direction: row; width: 100%; }
+  .top-link { padding: 6px 10px; font-size: 13px; }
 }

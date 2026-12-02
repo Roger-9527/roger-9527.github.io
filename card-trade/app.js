@@ -7,6 +7,35 @@ const packs = [
 const RARE_ORDER = ["MUR", "SAR", "SR", "AR", "RR", "R", "U", "C", "原盒", "散包"];
 
 const state = { pack: packs[0], rare: "全部", sort: "no", keyword: "" };
+let listings = []; // 後台上架中的商品（來自 store.js）
+
+// 某張卡目前的上架件數與最低售價
+function saleInfo(packId, no, rare) {
+  const ls = listings.filter((l) => l.packId === packId && l.cardNo === no && l.rare === rare);
+  if (!ls.length) return null;
+  return { qty: ls.reduce((s, l) => s + l.qty, 0), min: Math.min(...ls.map((l) => l.price)) };
+}
+
+// ===== 最新上架 =====
+function renderListings() {
+  const sec = document.getElementById("listingSection");
+  sec.hidden = !listings.length;
+  document.getElementById("listingRow").innerHTML = listings
+    .slice(0, 20)
+    .map(
+      (l) => `
+      <div class="listing-card">
+        <img src="${l.photo || `img/${l.packId.toLowerCase()}/${l.cardNo}_${RARE_FILE[l.rare] || l.rare}.jpg`}" alt="" loading="lazy" />
+        <div class="lc-body">
+          <div class="lc-name">${esc(l.cardName)}</div>
+          <div class="muted">${esc(l.cardNo)}・${esc(l.rare)}・${esc(l.condition)}</div>
+          <div><span class="price">$${l.price.toLocaleString()}</span> × ${l.qty}</div>
+          <div class="muted">賣家：${esc(l.sellerName)}</div>
+        </div>
+      </div>`
+    )
+    .join("");
+}
 
 // ===== 版本分類列 =====
 function renderPacks() {
@@ -82,6 +111,7 @@ function renderCards() {
         .map(
           (c) => {
             const [no, name, rare, price] = c;
+            const sale = saleInfo(d.packId, no, rare);
             return `
       <div class="card">
         <div class="card-img rare-${rare}">
@@ -92,6 +122,7 @@ function renderCards() {
         <div class="card-body">
           <div class="card-name">${name}</div>
           <div class="card-meta"><span>${no}</span><span class="price">$${price.toLocaleString()}</span></div>
+          ${sale ? `<div class="on-sale">上架 ${sale.qty} 件・最低 $${sale.min.toLocaleString()}</div>` : ""}
         </div>
       </div>`;
           }
@@ -131,4 +162,9 @@ document.getElementById("sortSelect").addEventListener("change", (e) => {
 });
 
 // ===== 初始化 =====
+Store.listActive().then((ls) => {
+  listings = ls;
+  renderListings();
+  renderCards();
+});
 renderAll();

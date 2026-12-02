@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>上架後台</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="top">
+      <div class="top-row">
+        <a class="logo" href="index.html">卡牌交易</a>
+        <span class="admin-title">上架後台</span>
+        <div class="user-area" id="userArea"></div>
+      </div>
+    </header>
+
+    <p class="demo-note">示範版：登入只需暱稱、資料只存在這台電腦的瀏覽器，其他人看不到。</p>
+
+    <!-- ===== 未登入 ===== -->
+    <section class="panel login-panel" id="loginPanel" hidden>
+      <h2>登入</h2>
+      <form id="loginForm" class="form">
+        <label>暱稱
+          <input type="text" id="loginName" maxlength="20" required placeholder="例如：小智" />
+        </label>
+        <button type="submit" class="btn-primary">登入</button>
+      </form>
+    </section>
+
+    <!-- ===== 已登入 ===== -->
+    <div class="admin-layout" id="adminMain" hidden>
+
+      <!-- 上架 / 編輯表單 -->
+      <section class="panel">
+        <h2 id="formTitle">上架卡牌</h2>
+        <form id="listingForm" class="form">
+          <label>版本
+            <select id="fPack"></select>
+          </label>
+
+          <label>卡片
+            <input type="text" id="fCardSearch" list="cardOptions" placeholder="輸入卡名或編號，從清單選擇" autocomplete="off" required />
+            <datalist id="cardOptions"></datalist>
+          </label>
+
+          <div class="card-preview" id="cardPreview">尚未選擇卡片</div>
+
+          <div class="form-row">
+            <label>卡況
+              <select id="fCondition">
+                <option>全新</option>
+                <option>近全新</option>
+                <option>良好</option>
+                <option>普通</option>
+                <option>有損傷</option>
+              </select>
+            </label>
+            <label>交易方式
+              <select id="fDelivery">
+                <option>面交或寄送</option>
+                <option>僅面交</option>
+                <option>僅寄送</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>售價（NT$）
+              <input type="number" id="fPrice" min="1" step="1" required />
+            </label>
+            <label>數量
+              <input type="number" id="fQty" min="1" step="1" value="1" required />
+            </label>
+          </div>
+
+          <label>實拍照片（選填）
+            <input type="file" id="fPhoto" accept="image/*" />
+          </label>
+          <div class="photo-preview" id="photoPreview"></div>
+
+          <label>備註（選填）
+            <textarea id="fNote" maxlength="200" rows="3" placeholder="例如：已套卡套、可議價"></textarea>
+          </label>
+
+          <p class="form-error" id="formError"></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="submitBtn">上架</button>
+            <button type="button" class="btn-ghost" id="cancelEdit" hidden>取消編輯</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 我的上架 -->
+      <section class="panel">
+        <h2>我的上架 <small id="myCount"></small></h2>
+        <div class="my-list" id="myList"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="data-m6.js"></script>
+  <script src="store.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
