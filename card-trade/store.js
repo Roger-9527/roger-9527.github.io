@@ -10,6 +10,10 @@ const Store = (() => {
   const K_USER = "ct_user";
   const K_BOXES = "ct_kuji_boxes";
   const K_DRAWS = "ct_kuji_draws";
+  const K_COLL = (uid) => "ct_coll_" + uid;
+  const K_DECK = (uid) => "ct_deck_" + uid;
+  const K_BATTLE_LOG = (uid) => "ct_battlelog_" + uid;
+  const K_BATTLES = "ct_battles_done";
   const MAX_TICKETS = 300;
 
   const read = (k, fallback) => {
@@ -215,10 +219,18 @@ const Store = (() => {
         lastPrize: isLast && b.lastPrize ? card(b.lastPrize) : null,
         at: now(),
       };
+      const hadCollection = read(K_COLL(u.id), null) != null;
       const draws = read(K_DRAWS, []);
       draws.unshift(record);
       write(K_BOXES, all);
       write(K_DRAWS, draws);
+      // 抽到的卡放進收藏（第一次建立收藏時會從抽卡紀錄自動帶入，這張也包含在內）
+      const coll = collectionOf(u);
+      if (hadCollection) {
+        coll.push({ uid: newId(), ...record.card, from: "draw", at: record.at });
+        if (record.lastPrize) coll.push({ uid: newId(), ...record.lastPrize, from: "last", at: record.at });
+        write(K_COLL(u.id), coll);
+      }
       return record;
     },
     async myDraws() {
@@ -231,7 +243,69 @@ const Store = (() => {
       if (!b || b.sellerId !== u.id) throw new Error("只能查看自己獎賞箱的紀錄");
       return read(K_DRAWS, []).filter((d) => d.boxId === boxId);
     },
+
+    // ---------- 收藏 / 牌組 / 對戰結算 ----------
+    // 收藏的每張卡都有自己的 uid（同一張卡抽到兩次就是兩個 uid）
+    async myCards() {
+      return collectionOf(requireUser());
+    },
+    async getDeck() {
+      const u = requireUser();
+      const owned = new Set(collectionOf(u).map((c) => c.uid));
+      return read(K_DECK(u.id), []).filter((uid) => owned.has(uid));
+    },
+    async saveDeck(uids, maxSize) {
+      const u = requireUser();
+      const owned = new Set(collectionOf(u).map((c) => c.uid));
+      const clean = [...new Set(uids)].filter((uid) => owned.has(uid));
+      if (clean.length > maxSize) throw new Error(`牌組最多 ${maxSize} 張`);
+      write(K_DECK(u.id), clean);
+      return clean;
+    },
+    // 對戰結束後結算賭注卡（同一場只會結算一次）
+    // won=true：拿到對手的賭注卡；won=false：失去自己的賭注卡；won=null：平手，什麼都不動
+    async settleBattle({ gameId, won, myStakeUids, oppStakeCards, oppName }) {
+      const u = requireUser();
+      const doneKey = `${u.id}|${gameId}`;
+      const done = read(K_BATTLES, []);
+      if (done.includes(doneKey)) return { already: true };
+      let coll = collectionOf(u);
+      if (won === true) {
+        oppStakeCards.forEach((c) => coll.push({ uid: newId(), ...card(c), from: "won", wonFrom: oppName, at: now() }));
+      } else if (won === false) {
+        const lose = new Set(myStakeUids);
+        coll = coll.filter((c) => !lose.has(c.uid));
+        write(K_DECK(u.id), read(K_DECK(u.id), []).filter((uid) => !lose.has(uid)));
+      }
+      write(K_COLL(u.id), coll);
+      done.push(doneKey);
+      write(K_BATTLES, done);
+      const log = read(K_BATTLE_LOG(u.id), []);
+      log.unshift({ gameId, won, oppName, gained: won === true ? oppStakeCards.map(card) : [], lost: won === false ? myStakeUids.length : 0, at: now() });
+      write(K_BATTLE_LOG(u.id), log.slice(0, 50));
+      return { already: false };
+    },
+    async battleLog() {
+      return read(K_BATTLE_LOG(requireUser().id), []);
+    },
   };
+
+  // 取得使用者收藏；還沒有收藏時，從過去的抽卡紀錄建立
+  function collectionOf(u) {
+    let coll = read(K_COLL(u.id), null);
+    if (!coll) {
+      coll = [];
+      read(K_DRAWS, [])
+        .filter((d) => d.userId === u.id)
+        .reverse()
+        .forEach((d) => {
+          coll.push({ uid: newId(), ...d.card, from: "draw", at: d.at });
+          if (d.lastPrize) coll.push({ uid: newId(), ...d.lastPrize, from: "last", at: d.at });
+        });
+      write(K_COLL(u.id), coll);
+    }
+    return coll;
+  }
 })();
 
 // ===== 共用小工具 =====

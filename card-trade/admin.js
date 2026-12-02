@@ -24,7 +24,7 @@ async function refreshAuth() {
 // 登入後：從抽獎頁來的就回去，否則刷新後台
 function afterLogin() {
   const back = new URLSearchParams(location.search).get("back");
-  if (back && /^kuji\.html\?id=[\w-]+$/.test(back)) location.href = back;
+  if (back && (/^kuji\.html\?id=[\w-]+$/.test(back) || back === "battle.html")) location.href = back;
   else refreshAuth();
 }
 $("loginForm").addEventListener("submit", async (e) => {

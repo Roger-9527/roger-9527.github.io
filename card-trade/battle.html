@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>卡牌對戰</title>
+  <link rel="stylesheet" href="style.css?v=battle1" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="top">
+      <div class="top-row">
+        <a class="logo" href="index.html">卡牌交易</a>
+        <span class="admin-title">⚔ 卡牌對戰</span>
+        <div class="user-area" id="userArea"></div>
+      </div>
+    </header>
+
+    <p class="demo-note">示範版：收藏只存在這台裝置的瀏覽器；對戰透過 PeerJS 讓兩台裝置直接連線。輸家的賭注卡會從輸家收藏移除、加入贏家收藏。</p>
+
+    <!-- 未登入 -->
+    <section class="panel login-panel" id="vLogin" hidden>
+      <h2>請先登入</h2>
+      <p class="muted">對戰要用你抽到的卡組牌組。</p>
+      <a class="btn-primary" href="admin.html?back=battle.html" style="margin-top:12px;display:inline-block">前往登入</a>
+    </section>
+
+    <!-- 大廳：牌組 + 建立 / 加入房間 -->
+    <div id="vLobby" hidden>
+      <div class="battle-lobby">
+        <section class="panel">
+          <h2>我的牌組 <small id="deckCount"></small></h2>
+          <p class="muted">從收藏挑 <strong id="deckSize"></strong> 張卡組成牌組。牌組裡的卡不能拿來當賭注。</p>
+          <div class="coll-grid" id="collGrid"></div>
+        </section>
+
+        <section class="panel lobby-actions">
+          <h2>開始對戰</h2>
+          <button class="btn-primary" id="hostBtn">建立房間</button>
+          <div class="or"><span>或輸入對手的房間代碼</span></div>
+          <form id="joinForm" class="join-form">
+            <input type="text" id="joinCode" maxlength="6" placeholder="例如 7KQ2XM" autocomplete="off" />
+            <button class="btn-primary" type="submit">加入</button>
+          </form>
+          <p class="form-error" id="lobbyError"></p>
+
+          <div class="room-box" id="roomBox" hidden>
+            <div class="muted">把這個代碼給對手：</div>
+            <div class="room-code" id="roomCode"></div>
+            <div class="muted" id="roomStatus">等待對手加入…</div>
+            <button class="btn-ghost" id="cancelRoom">取消</button>
+          </div>
+
+          <h3 class="sub-title">規則</h3>
+          <ul class="rules">
+            <li>牌組 <b id="ruleDeck"></b> 張，開局第 1 張自動上場，再抽 3 張手牌。</li>
+            <li>每回合抽 1 張，戰鬥卡 +1 能量。能量夠才能攻擊，攻擊後回合結束。</li>
+            <li>可以把手牌放到備戰區（最多 3 張），每回合可撤退交換 1 次。</li>
+            <li>擊倒對手戰鬥卡得 1 分（RR / SR / SAR / MUR 得 2 分），先拿 <b id="ruleWin"></b> 分獲勝。</li>
+            <li>對戰前雙方各放至少 1 張賭注卡，雙方都按「同意」才開始。<b>贏家拿走對手的賭注卡。</b></li>
+          </ul>
+
+          <h3 class="sub-title">對戰紀錄</h3>
+          <div id="battleLog" class="battle-log"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 賭注設定 -->
+    <div id="vStake" hidden>
+      <div class="stake-head">
+        <h2>放上賭注卡</h2>
+        <button class="btn-ghost" id="leaveBtn">離開房間</button>
+      </div>
+      <div class="stake-cols">
+        <section class="panel">
+          <h3>我（<span id="meName"></span>）的賭注</h3>
+          <div class="stake-picked" id="myStake"></div>
+          <p class="muted small">點下方的卡加入／移除賭注（牌組裡的卡不能選）</p>
+          <div class="coll-grid small" id="stakePicker"></div>
+        </section>
+        <section class="panel">
+          <h3>對手（<span id="oppName"></span>）的賭注</h3>
+          <div class="stake-picked" id="oppStake"></div>
+          <div class="opp-deck muted" id="oppDeckInfo"></div>
+        </section>
+      </div>
+      <div class="agree-bar">
+        <div id="agreeStatus" class="agree-status"></div>
+        <button class="btn-primary big" id="agreeBtn">同意對戰</button>
+      </div>
+    </div>
+
+    <!-- 對戰 -->
+    <div id="vGame" hidden>
+      <div class="board" id="board"></div>
+    </div>
+
+    <!-- 結果 -->
+    <section class="panel result-panel" id="vResult" hidden></section>
+
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="store.js?v=battle1"></script>
+  <script src="battle-engine.js?v=battle1"></script>
+  <script src="net.js?v=battle1"></script>
+  <script src="battle.js?v=battle1"></script>
+</body>
+</html>
