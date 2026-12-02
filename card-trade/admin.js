@@ -1,16 +1,7 @@
-// ===== 可上架的版本（之後新增版本就加在這裡） =====
+// ===== 可用的卡片版本（之後新增版本就加在這裡） =====
 const PACKS = [PACK_M6];
-const RARE_FILE = { 原盒: "BOX", 散包: "PACK" };
-const imgOf = (packId, no, rare) => `img/${packId.toLowerCase()}/${no}_${RARE_FILE[rare] || rare}.jpg`;
 
 const $ = (id) => document.getElementById(id);
-const form = {
-  pack: $("fPack"), search: $("fCardSearch"), condition: $("fCondition"), delivery: $("fDelivery"),
-  price: $("fPrice"), qty: $("fQty"), photo: $("fPhoto"), note: $("fNote"),
-};
-
-let selectedCard = null; // { packId, no, name, rare, refPrice }
-let photoData = null;    // 壓縮後的 dataURL
 let editingId = null;
 
 // ===== 登入狀態 =====
@@ -23,169 +14,201 @@ async function refreshAuth() {
     : "";
   if (user) {
     $("logoutBtn").onclick = async () => { await Store.logout(); resetForm(); refreshAuth(); };
-    renderMyList();
+    renderMyBoxes();
+    renderMyDraws();
   }
 }
-
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try { await Store.login($("loginName").value); refreshAuth(); }
-  catch (err) { alert(err.message); }
+  try {
+    await Store.login($("loginName").value);
+    const back = new URLSearchParams(location.search).get("back");
+    if (back && /^kuji\.html\?id=[\w-]+$/.test(back)) location.href = back; // 從抽獎頁來的，登入後回去
+    else refreshAuth();
+  } catch (err) { alert(err.message); }
 });
 
-// ===== 版本 / 卡片選擇 =====
-function cardLabel(c) { return `${c[0]} ${c[1]}（${c[2]}）`; }
-
+// ===== 卡片選擇（datalist） =====
+const pack = () => PACKS[$("fPack").value];
+const cardLabel = (c) => `${c[0]} ${c[1]}（${c[2]}）`;
+function findCard(text) {
+  const p = pack();
+  const c = p.cards.find((c) => cardLabel(c) === String(text).trim());
+  return c ? { packId: p.packId, cardNo: c[0], cardName: c[1], rare: c[2], refPrice: c[3] } : null;
+}
 function fillPacks() {
-  form.pack.innerHTML = PACKS.map((p, i) => `<option value="${i}">${p.packId} ${p.packName}（${p.game}）</option>`).join("");
+  $("fPack").innerHTML = PACKS.map((p, i) => `<option value="${i}">${p.packId} ${p.packName}</option>`).join("");
   fillCards();
 }
 function fillCards() {
-  const p = PACKS[form.pack.value];
-  $("cardOptions").innerHTML = p.cards.map((c) => `<option value="${esc(cardLabel(c))}"></option>`).join("");
+  $("cardOptions").innerHTML = pack().cards.map((c) => `<option value="${esc(cardLabel(c))}"></option>`).join("");
 }
-function findCard(text) {
-  const p = PACKS[form.pack.value];
-  const c = p.cards.find((c) => cardLabel(c) === text.trim());
-  return c ? { packId: p.packId, no: c[0], name: c[1], rare: c[2], refPrice: c[3] } : null;
-}
-function renderPreview() {
-  const box = $("cardPreview");
-  if (!selectedCard) { box.textContent = "尚未選擇卡片"; box.classList.remove("has-card"); return; }
-  const c = selectedCard;
-  box.classList.add("has-card");
-  box.innerHTML = `
-    <img src="${imgOf(c.packId, c.no, c.rare)}" alt="" />
-    <div>
-      <strong>${esc(c.name)}</strong>
-      <div>${c.packId}・${c.no}・${c.rare}</div>
-      <div class="ref-price">參考價 $${c.refPrice.toLocaleString()}</div>
+
+// 一列卡片選擇器（獎賞列 / 最後賞共用）
+function pickerHTML(label, withQty) {
+  return `
+    <div class="prize-row">
+      <span class="tier">${label}</span>
+      <img class="prize-thumb" alt="" hidden />
+      <input type="text" class="p-card" list="cardOptions" placeholder="輸入卡名或編號選卡" autocomplete="off" />
+      ${withQty ? `<input type="number" class="p-qty" min="1" step="1" value="1" title="數量（籤數）" />` : ""}
+      ${withQty ? `<button type="button" class="btn-ghost p-del" title="移除">✕</button>` : ""}
     </div>`;
 }
-
-form.pack.addEventListener("change", () => { fillCards(); form.search.value = ""; selectedCard = null; renderPreview(); });
-form.search.addEventListener("input", () => { selectedCard = findCard(form.search.value); renderPreview(); });
-
-// ===== 實拍照片：縮小到最長邊 480px 再存，避免塞爆瀏覽器空間 =====
-form.photo.addEventListener("change", async () => {
-  const file = form.photo.files[0];
-  if (!file) return;
-  photoData = await shrinkImage(file, 480, 0.75);
-  renderPhoto();
+function syncThumb(row) {
+  const c = findCard(row.querySelector(".p-card").value);
+  const img = row.querySelector(".prize-thumb");
+  img.hidden = !c;
+  if (c) img.src = cardImg(c.packId, c.cardNo, c.rare);
+}
+function addPrizeRow(prefill) {
+  $("prizeRows").insertAdjacentHTML("beforeend", pickerHTML("", true));
+  const row = $("prizeRows").lastElementChild;
+  if (prefill) {
+    const c = pack().cards.find((c) => c[0] === prefill.cardNo && c[2] === prefill.rare);
+    row.querySelector(".p-card").value = c ? cardLabel(c) : "";
+    row.querySelector(".p-qty").value = prefill.qty;
+    syncThumb(row);
+  }
+  relabel();
+}
+function relabel() {
+  [...$("prizeRows").children].forEach((row, i) => (row.querySelector(".tier").textContent = tierName(i)));
+  renderSummary();
+}
+$("addPrize").addEventListener("click", () => addPrizeRow());
+$("prizeRows").addEventListener("click", (e) => {
+  if (!e.target.closest(".p-del")) return;
+  if ($("prizeRows").children.length <= 1) return;
+  e.target.closest(".prize-row").remove();
+  relabel();
 });
-function shrinkImage(file, maxSide, quality) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(img.src);
-      resolve(canvas.toDataURL("image/jpeg", quality));
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+$("boxForm").addEventListener("input", (e) => {
+  const row = e.target.closest(".prize-row");
+  if (row && e.target.classList.contains("p-card")) syncThumb(row);
+  renderSummary();
+});
+$("fPack").addEventListener("change", () => { fillCards(); resetPrizes(); });
+
+$("fHasLast").addEventListener("change", () => {
+  $("lastRow").hidden = !$("fHasLast").checked;
+  if ($("fHasLast").checked && !$("lastRow").innerHTML) $("lastRow").innerHTML = pickerHTML("最後賞", false);
+  renderSummary();
+});
+
+function resetPrizes() {
+  $("prizeRows").innerHTML = "";
+  addPrizeRow();
+  $("fHasLast").checked = false;
+  $("lastRow").hidden = true;
+  $("lastRow").innerHTML = "";
+}
+
+// ===== 讀取表單 =====
+function readForm() {
+  const prizes = [...$("prizeRows").children].map((row) => {
+    const c = findCard(row.querySelector(".p-card").value);
+    return { ...(c || {}), qty: Number(row.querySelector(".p-qty").value) };
   });
+  let lastPrize = null;
+  if ($("fHasLast").checked) {
+    lastPrize = findCard($("lastRow").querySelector(".p-card")?.value || "");
+    if (!lastPrize) throw new Error("最後賞還沒選卡片（或取消勾選）");
+  }
+  return { title: $("fTitle").value, price: $("fPrice").value, prizes, lastPrize };
 }
-function renderPhoto() {
-  $("photoPreview").innerHTML = photoData
-    ? `<img src="${photoData}" alt="" /><button type="button" class="btn-ghost" id="removePhoto">移除照片</button>`
+
+// 籤數與機率試算
+function renderSummary() {
+  const rows = [...$("prizeRows").children];
+  const qtys = rows.map((r) => Math.max(0, Math.round(Number(r.querySelector(".p-qty").value) || 0)));
+  const total = qtys.reduce((a, b) => a + b, 0);
+  const price = Math.round(Number($("fPrice").value) || 0);
+  $("summary").innerHTML = total
+    ? `<div>總籤數 <strong>${total}</strong> 張${price ? `・全部抽完 <strong>$${(total * price).toLocaleString()}</strong>` : ""}</div>
+       <div class="odds">${qtys.map((q, i) => `<span>${tierName(i)} ${q} 張（${((q / total) * 100).toFixed(1)}%）</span>`).join("")}</div>`
     : "";
-  if (photoData) $("removePhoto").onclick = () => { photoData = null; form.photo.value = ""; renderPhoto(); };
 }
 
-// ===== 送出（新增 / 編輯） =====
-$("listingForm").addEventListener("submit", async (e) => {
+// ===== 送出 =====
+$("boxForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const err = $("formError");
-  err.textContent = "";
-  if (!selectedCard) { err.textContent = "請從清單中選擇一張卡片"; return; }
-  const price = Number(form.price.value), qty = Number(form.qty.value);
-  if (!(price >= 1)) { err.textContent = "請輸入售價"; return; }
-  if (!(qty >= 1)) { err.textContent = "數量至少 1"; return; }
-
-  const data = {
-    packId: selectedCard.packId,
-    cardNo: selectedCard.no,
-    cardName: selectedCard.name,
-    rare: selectedCard.rare,
-    condition: form.condition.value,
-    delivery: form.delivery.value,
-    price: Math.round(price),
-    qty: Math.round(qty),
-    note: form.note.value.trim(),
-    photo: photoData,
-  };
+  $("formError").textContent = "";
   try {
-    if (editingId) await Store.update(editingId, data);
-    else await Store.add(data);
+    const data = readForm();
+    if (editingId) await Store.updateBox(editingId, data);
+    else await Store.createBox(data);
     resetForm();
-    renderMyList();
+    renderMyBoxes();
   } catch (ex) {
-    err.textContent = ex.message;
+    $("formError").textContent = ex.message;
   }
 });
 
 function resetForm() {
-  $("listingForm").reset();
-  form.qty.value = 1;
-  selectedCard = null; photoData = null; editingId = null;
-  renderPreview(); renderPhoto();
-  $("formTitle").textContent = "上架卡牌";
-  $("submitBtn").textContent = "上架";
+  $("boxForm").reset();
+  editingId = null;
+  resetPrizes();
+  $("formTitle").textContent = "開一個獎賞箱";
+  $("submitBtn").textContent = "開箱上架";
   $("cancelEdit").hidden = true;
   $("formError").textContent = "";
+  renderSummary();
 }
 $("cancelEdit").addEventListener("click", resetForm);
 
 async function startEdit(id) {
-  const it = (await Store.listMine()).find((x) => x.id === id);
-  if (!it) return;
+  const b = await Store.getBox(id);
+  if (!b) return;
   editingId = id;
-  const pi = PACKS.findIndex((p) => p.packId === it.packId);
-  form.pack.value = pi >= 0 ? pi : 0;
-  fillCards();
-  const c = PACKS[form.pack.value].cards.find((c) => c[0] === it.cardNo && c[2] === it.rare);
-  form.search.value = c ? cardLabel(c) : "";
-  selectedCard = c ? findCard(form.search.value) : null;
-  form.condition.value = it.condition;
-  form.delivery.value = it.delivery;
-  form.price.value = it.price;
-  form.qty.value = it.qty;
-  form.note.value = it.note || "";
-  photoData = it.photo || null;
-  renderPreview(); renderPhoto();
-  $("formTitle").textContent = "編輯商品";
-  $("submitBtn").textContent = "儲存變更";
+  $("fTitle").value = b.title;
+  $("fPrice").value = b.price;
+  $("prizeRows").innerHTML = "";
+  b.prizes.forEach((p) => addPrizeRow(p));
+  $("fHasLast").checked = !!b.lastPrize;
+  $("lastRow").hidden = !b.lastPrize;
+  $("lastRow").innerHTML = b.lastPrize ? pickerHTML("最後賞", false) : "";
+  if (b.lastPrize) {
+    const c = pack().cards.find((c) => c[0] === b.lastPrize.cardNo && c[2] === b.lastPrize.rare);
+    const row = $("lastRow").querySelector(".prize-row");
+    row.querySelector(".p-card").value = c ? cardLabel(c) : "";
+    syncThumb(row);
+  }
+  renderSummary();
+  $("formTitle").textContent = "編輯獎賞箱";
+  $("submitBtn").textContent = "儲存（會重新洗籤）";
   $("cancelEdit").hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// ===== 我的上架清單 =====
-async function renderMyList() {
-  const list = await Store.listMine();
+// ===== 我的獎賞箱 =====
+async function renderMyBoxes() {
+  const list = await Store.listMyBoxes();
   $("myCount").textContent = list.length ? `（${list.length}）` : "";
   $("myList").innerHTML = list.length
-    ? list.map((it) => `
-      <div class="my-item ${it.status === "off" ? "is-off" : ""}">
-        <img src="${it.photo || imgOf(it.packId, it.cardNo, it.rare)}" alt="" />
+    ? list.map((b) => {
+        const total = Store.totalOf(b), left = Store.remainingOf(b);
+        const top = b.prizes[0];
+        const started = left < total;
+        return `
+      <div class="my-item ${b.status === "off" ? "is-off" : ""}">
+        <img src="${cardImg(top.packId, top.cardNo, top.rare)}" alt="" />
         <div class="my-info">
-          <strong>${esc(it.cardName)}</strong>
-          <div class="muted">${esc(it.packId)}・${esc(it.cardNo)}・${esc(it.rare)}・${esc(it.condition)}</div>
-          <div><span class="price">$${it.price.toLocaleString()}</span> × ${it.qty}</div>
-          <div class="muted">${it.status === "active" ? "🟢 上架中" : "⚪ 已下架"}・${new Date(it.updatedAt).toLocaleString("zh-TW")}</div>
+          <strong>${esc(b.title)}</strong>
+          <div><span class="price">$${b.price.toLocaleString()}</span> / 抽・${b.prizes.length} 種獎賞${b.lastPrize ? "＋最後賞" : ""}</div>
+          <div class="progress"><span style="width:${((total - left) / total) * 100}%"></span></div>
+          <div class="muted">已抽 ${total - left} / ${total}・${left === 0 ? "🏁 已抽完" : b.status === "active" ? "🟢 上架中" : "⚪ 已下架"}${b.lastPrize?.winner ? `・最後賞：${esc(b.lastPrize.winner)}` : ""}</div>
         </div>
         <div class="my-actions">
-          <button class="btn-ghost" data-act="edit" data-id="${it.id}">編輯</button>
-          <button class="btn-ghost" data-act="toggle" data-id="${it.id}">${it.status === "active" ? "下架" : "重新上架"}</button>
-          <button class="btn-danger" data-act="delete" data-id="${it.id}">刪除</button>
+          <a class="btn-ghost" href="kuji.html?id=${b.id}">查看</a>
+          ${started ? "" : `<button class="btn-ghost" data-act="edit" data-id="${b.id}">編輯</button>`}
+          ${left > 0 ? `<button class="btn-ghost" data-act="toggle" data-id="${b.id}">${b.status === "active" ? "下架" : "重新上架"}</button>` : ""}
+          <button class="btn-danger" data-act="delete" data-id="${b.id}">刪除</button>
         </div>
-      </div>`).join("")
-    : `<p class="empty">還沒有上架任何卡牌</p>`;
+      </div>`;
+      }).join("")
+    : `<p class="empty">還沒有開任何獎賞箱</p>`;
 }
-
 $("myList").addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-act]");
   if (!btn) return;
@@ -193,20 +216,39 @@ $("myList").addEventListener("click", async (e) => {
   try {
     if (btn.dataset.act === "edit") return startEdit(id);
     if (btn.dataset.act === "toggle") {
-      const it = (await Store.listMine()).find((x) => x.id === id);
-      await Store.update(id, { status: it.status === "active" ? "off" : "active" });
+      const b = await Store.getBox(id);
+      await Store.setBoxStatus(id, b.status === "active" ? "off" : "active");
     }
     if (btn.dataset.act === "delete") {
-      if (!confirm("確定要刪除這個商品嗎？")) return;
-      await Store.remove(id);
+      if (!confirm("確定要刪除這個獎賞箱嗎？抽籤紀錄會保留在抽到的人那邊。")) return;
+      await Store.removeBox(id);
       if (editingId === id) resetForm();
     }
-    renderMyList();
+    renderMyBoxes();
   } catch (ex) {
     alert(ex.message);
   }
 });
 
+// ===== 我抽到的 =====
+async function renderMyDraws() {
+  const list = await Store.myDraws();
+  $("drawCount").textContent = list.length ? `（${list.length}）` : "";
+  $("myDraws").innerHTML = list.length
+    ? list.map((d) => `
+      <div class="my-item">
+        <img src="${cardImg(d.card.packId, d.card.cardNo, d.card.rare)}" alt="" />
+        <div class="my-info">
+          <strong><span class="tier-badge">${esc(d.tier)}</span> ${esc(d.card.cardName)}</strong>
+          <div class="muted">${esc(d.boxTitle)}・第 ${d.ticketNo} 號籤・$${d.price.toLocaleString()}</div>
+          ${d.lastPrize ? `<div class="last-won">🏆 最後賞：${esc(d.lastPrize.cardName)}（${esc(d.lastPrize.rare)}）</div>` : ""}
+          <div class="muted">${new Date(d.at).toLocaleString("zh-TW")}</div>
+        </div>
+      </div>`).join("")
+    : `<p class="empty">還沒有抽過</p>`;
+}
+
 // ===== 初始化 =====
 fillPacks();
+resetPrizes();
 refreshAuth();

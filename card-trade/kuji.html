@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>獎賞箱</title>
+  <link rel="stylesheet" href="style.css?v=kuji1" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="top">
+      <div class="top-row">
+        <a class="logo" href="index.html">卡牌交易</a>
+        <a class="back-link" href="index.html">← 回首頁</a>
+        <div class="user-area" id="userArea"></div>
+      </div>
+    </header>
+
+    <main id="kuji">
+      <p class="empty">載入中…</p>
+    </main>
+
+    <p class="demo-note">示範版：不會真的扣款，籤與紀錄只存在這台電腦的瀏覽器。</p>
+  </div>
+
+  <!-- 抽籤彈窗：確認 → 翻籤 → 結果 -->
+  <div class="modal-mask" id="drawModal" hidden>
+    <div class="modal draw-modal" id="drawBox"></div>
+  </div>
+
+  <script src="store.js?v=kuji1"></script>
+  <script src="kuji.js?v=kuji1"></script>
+</body>
+</html>

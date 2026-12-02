@@ -7,33 +7,38 @@ const packs = [
 const RARE_ORDER = ["MUR", "SAR", "SR", "AR", "RR", "R", "U", "C", "原盒", "散包"];
 
 const state = { pack: packs[0], rare: "全部", sort: "no", keyword: "" };
-let listings = []; // 後台上架中的商品（來自 store.js）
+let boxes = []; // 上架中的獎賞箱（來自 store.js）
 
-// 某張卡目前的上架件數與最低售價
-function saleInfo(packId, no, rare) {
-  const ls = listings.filter((l) => l.packId === packId && l.cardNo === no && l.rare === rare);
-  if (!ls.length) return null;
-  return { qty: ls.reduce((s, l) => s + l.qty, 0), min: Math.min(...ls.map((l) => l.price)) };
+// 某張卡出現在幾個還沒抽完的獎賞箱裡
+function inBoxes(packId, no, rare) {
+  return boxes.filter(
+    (b) => Store.remainingOf(b) > 0 && b.prizes.some((p) => p.packId === packId && p.cardNo === no && p.rare === rare)
+  ).length;
 }
 
-// ===== 最新上架 =====
-function renderListings() {
-  const sec = document.getElementById("listingSection");
-  sec.hidden = !listings.length;
-  document.getElementById("listingRow").innerHTML = listings
-    .slice(0, 20)
-    .map(
-      (l) => `
-      <div class="listing-card">
-        <img src="${l.photo || `img/${l.packId.toLowerCase()}/${l.cardNo}_${RARE_FILE[l.rare] || l.rare}.jpg`}" alt="" loading="lazy" />
-        <div class="lc-body">
-          <div class="lc-name">${esc(l.cardName)}</div>
-          <div class="muted">${esc(l.cardNo)}・${esc(l.rare)}・${esc(l.condition)}</div>
-          <div><span class="price">$${l.price.toLocaleString()}</span> × ${l.qty}</div>
-          <div class="muted">賣家：${esc(l.sellerName)}</div>
+// ===== 獎賞箱列表 =====
+function renderBoxes() {
+  document.getElementById("boxSection").hidden = !boxes.length;
+  document.getElementById("boxRow").innerHTML = boxes
+    .map((b) => {
+      const top = b.prizes[0];
+      const total = Store.totalOf(b), left = Store.remainingOf(b);
+      return `
+      <a class="listing-card" href="kuji.html?id=${b.id}">
+        <div class="lc-img">
+          <img src="${cardImg(top.packId, top.cardNo, top.rare)}" alt="" loading="lazy" />
+          <span class="tier-badge">A賞</span>
+          ${left === 0 ? `<span class="sold-out">已抽完</span>` : ""}
         </div>
-      </div>`
-    )
+        <div class="lc-body">
+          <div class="lc-name">${esc(b.title)}</div>
+          <div><span class="price">$${b.price.toLocaleString()}</span> / 抽</div>
+          <div class="progress"><span style="width:${((total - left) / total) * 100}%"></span></div>
+          <div class="muted">剩 ${left} / ${total} 籤${b.lastPrize ? "・有最後賞" : ""}</div>
+          <div class="muted">開箱者：${esc(b.sellerName)}</div>
+        </div>
+      </a>`;
+    })
     .join("");
 }
 
@@ -111,7 +116,7 @@ function renderCards() {
         .map(
           (c) => {
             const [no, name, rare, price] = c;
-            const sale = saleInfo(d.packId, no, rare);
+            const nBox = inBoxes(d.packId, no, rare);
             return `
       <div class="card">
         <div class="card-img rare-${rare}">
@@ -122,7 +127,7 @@ function renderCards() {
         <div class="card-body">
           <div class="card-name">${name}</div>
           <div class="card-meta"><span>${no}</span><span class="price">$${price.toLocaleString()}</span></div>
-          ${sale ? `<div class="on-sale">上架 ${sale.qty} 件・最低 $${sale.min.toLocaleString()}</div>` : ""}
+          ${nBox ? `<div class="on-sale">🎁 在 ${nBox} 個獎賞箱裡</div>` : ""}
         </div>
       </div>`;
           }
@@ -162,9 +167,10 @@ document.getElementById("sortSelect").addEventListener("change", (e) => {
 });
 
 // ===== 初始化 =====
-Store.listActive().then((ls) => {
-  listings = ls;
-  renderListings();
+Store.listPublicBoxes().then((bs) => {
+  // 還沒抽完的排前面
+  boxes = bs.sort((a, b) => (Store.remainingOf(b) > 0) - (Store.remainingOf(a) > 0));
+  renderBoxes();
   renderCards();
 });
 renderAll();

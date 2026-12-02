@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>上架後台</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>獎賞箱後台</title>
+  <link rel="stylesheet" href="style.css?v=kuji1" />
 </head>
 <body>
   <div class="app">
@@ -12,12 +12,12 @@
     <header class="top">
       <div class="top-row">
         <a class="logo" href="index.html">卡牌交易</a>
-        <span class="admin-title">上架後台</span>
+        <span class="admin-title">獎賞箱後台</span>
         <div class="user-area" id="userArea"></div>
       </div>
     </header>
 
-    <p class="demo-note">示範版：登入只需暱稱、資料只存在這台電腦的瀏覽器，其他人看不到。</p>
+    <p class="demo-note">示範版：登入只需暱稱、資料只存在這台電腦的瀏覽器，其他人看不到，也不會真的扣款。</p>
 
     <!-- ===== 未登入 ===== -->
     <section class="panel login-panel" id="loginPanel" hidden>
@@ -33,78 +33,66 @@
     <!-- ===== 已登入 ===== -->
     <div class="admin-layout" id="adminMain" hidden>
 
-      <!-- 上架 / 編輯表單 -->
+      <!-- 開獎賞箱 / 編輯表單 -->
       <section class="panel">
-        <h2 id="formTitle">上架卡牌</h2>
-        <form id="listingForm" class="form">
-          <label>版本
-            <select id="fPack"></select>
+        <h2 id="formTitle">開一個獎賞箱</h2>
+        <form id="boxForm" class="form">
+          <label>名稱
+            <input type="text" id="fTitle" maxlength="40" required placeholder="例如：綠寶石風暴 烈空坐賞" />
           </label>
 
-          <label>卡片
-            <input type="text" id="fCardSearch" list="cardOptions" placeholder="輸入卡名或編號，從清單選擇" autocomplete="off" required />
-            <datalist id="cardOptions"></datalist>
-          </label>
-
-          <div class="card-preview" id="cardPreview">尚未選擇卡片</div>
-
           <div class="form-row">
-            <label>卡況
-              <select id="fCondition">
-                <option>全新</option>
-                <option>近全新</option>
-                <option>良好</option>
-                <option>普通</option>
-                <option>有損傷</option>
-              </select>
-            </label>
-            <label>交易方式
-              <select id="fDelivery">
-                <option>面交或寄送</option>
-                <option>僅面交</option>
-                <option>僅寄送</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="form-row">
-            <label>售價（NT$）
+            <label>每抽價格（NT$）
               <input type="number" id="fPrice" min="1" step="1" required />
             </label>
-            <label>數量
-              <input type="number" id="fQty" min="1" step="1" value="1" required />
+            <label>卡片版本
+              <select id="fPack"></select>
             </label>
           </div>
 
-          <label>實拍照片（選填）
-            <input type="file" id="fPhoto" accept="image/*" />
-          </label>
-          <div class="photo-preview" id="photoPreview"></div>
+          <div class="prize-head">
+            <strong>獎賞內容</strong>
+            <span class="muted">每一張籤對應一個獎賞，數量就是籤數</span>
+          </div>
+          <div id="prizeRows" class="prize-rows"></div>
+          <button type="button" class="btn-ghost" id="addPrize">＋ 新增獎賞</button>
 
-          <label>備註（選填）
-            <textarea id="fNote" maxlength="200" rows="3" placeholder="例如：已套卡套、可議價"></textarea>
+          <label class="last-toggle">
+            <span><input type="checkbox" id="fHasLast" /> 設定最後賞（抽到最後一張籤的人額外獲得）</span>
           </label>
+          <div id="lastRow" hidden></div>
 
+          <div class="summary" id="summary"></div>
+
+          <datalist id="cardOptions"></datalist>
           <p class="form-error" id="formError"></p>
 
           <div class="form-actions">
-            <button type="submit" class="btn-primary" id="submitBtn">上架</button>
+            <button type="submit" class="btn-primary" id="submitBtn">開箱上架</button>
             <button type="button" class="btn-ghost" id="cancelEdit" hidden>取消編輯</button>
           </div>
         </form>
       </section>
 
-      <!-- 我的上架 -->
-      <section class="panel">
-        <h2>我的上架 <small id="myCount"></small></h2>
-        <div class="my-list" id="myList"></div>
-      </section>
+      <div class="side-col">
+        <!-- 我的獎賞箱 -->
+        <section class="panel">
+          <h2>我的獎賞箱 <small id="myCount"></small></h2>
+          <div class="my-list" id="myList"></div>
+        </section>
+
+        <!-- 我抽到的 -->
+        <section class="panel">
+          <h2>我抽到的 <small id="drawCount"></small></h2>
+          <div class="my-list" id="myDraws"></div>
+        </section>
+      </div>
 
     </div>
   </div>
 
-  <script src="data-m6.js"></script>
-  <script src="store.js"></script>
-  <script src="admin.js"></script>
+  <script src="data-m6.js?v=kuji1"></script>
+  <script src="store.js?v=kuji1"></script>
+  <script src="admin.js?v=kuji1"></script>
 </body>
 </html>

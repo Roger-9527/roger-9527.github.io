@@ -1,11 +1,16 @@
 // =====================================================================
-// 資料層（示範版）：上架資料與登入狀態存在「這台電腦的瀏覽器」(localStorage)
+// 資料層（示範版）：一番賞式獎賞箱、抽籤紀錄、登入狀態
+// 全部存在「這台電腦的瀏覽器」(localStorage)，其他人看不到。
 // 之後要換成 Firebase / Supabase，只要改這個檔案，頁面程式不用動。
-// 所有函式都回傳 Promise，方便日後換成真正的雲端 API。
+//
+// ⚠ 正式上線時「籤的內容」與「抽籤」一定要放在伺服器端，
+//   放在瀏覽器裡的籤可以被偷看或竄改，這裡只是示範流程。
 // =====================================================================
 const Store = (() => {
   const K_USER = "ct_user";
-  const K_LISTINGS = "ct_listings";
+  const K_BOXES = "ct_kuji_boxes";
+  const K_DRAWS = "ct_kuji_draws";
+  const MAX_TICKETS = 300;
 
   const read = (k, fallback) => {
     try {
@@ -19,24 +24,77 @@ const Store = (() => {
     try {
       localStorage.setItem(k, JSON.stringify(v));
     } catch {
-      throw new Error("儲存失敗：瀏覽器空間不足（試著拿掉實拍照片或刪除舊商品）");
+      throw new Error("儲存失敗：瀏覽器空間不足");
     }
   };
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const now = () => new Date().toISOString();
+
+  // 安全的隨機整數 0 ~ n-1
+  function randInt(n) {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % n;
+  }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
 
   function requireUser() {
     const u = read(K_USER, null);
     if (!u) throw new Error("請先登入");
     return u;
   }
-  function requireOwn(all, id, user) {
-    const it = all.find((x) => x.id === id);
-    if (!it) throw new Error("找不到這個商品");
-    if (it.sellerId !== user.id) throw new Error("只能修改自己上架的商品");
-    return it;
+  function requireOwnBox(all, id, user) {
+    const b = all.find((x) => x.id === id);
+    if (!b) throw new Error("找不到這個獎賞箱");
+    if (b.sellerId !== user.id) throw new Error("只能管理自己的獎賞箱");
+    return b;
+  }
+
+  const card = (c) => ({ packId: c.packId, cardNo: c.cardNo, cardName: c.cardName, rare: c.rare });
+
+  // 整理表單資料，並依數量產生打亂順序的籤
+  function buildBox({ title, price, prizes, lastPrize }) {
+    title = String(title || "").trim();
+    price = Math.round(Number(price));
+    if (!title) throw new Error("請輸入獎賞箱名稱");
+    if (!(price >= 1)) throw new Error("每抽價格至少 $1");
+    if (!Array.isArray(prizes) || !prizes.length) throw new Error("至少要設定一個獎賞");
+    if (prizes.length > 26) throw new Error("最多 26 個獎賞（A～Z 賞）");
+
+    const cleanPrizes = prizes.map((p, i) => {
+      const qty = Math.round(Number(p.qty));
+      if (!p.cardNo) throw new Error(`${tierName(i)} 還沒選卡片`);
+      if (!(qty >= 1)) throw new Error(`${tierName(i)} 數量至少 1`);
+      return { ...card(p), qty };
+    });
+    const total = cleanPrizes.reduce((s, p) => s + p.qty, 0);
+    if (total < 2) throw new Error("籤數至少 2 張");
+    if (total > MAX_TICKETS) throw new Error(`籤數最多 ${MAX_TICKETS} 張`);
+
+    // 籤：每張記錄對應第幾個獎賞，打亂後編號 1 ~ total
+    const tickets = shuffle(cleanPrizes.flatMap((p, i) => Array(p.qty).fill(i))).map((prize) => ({ prize, drawnBy: null, drawnAt: null }));
+
+    return {
+      title,
+      price,
+      prizes: cleanPrizes,
+      lastPrize: lastPrize && lastPrize.cardNo ? { ...card(lastPrize), winner: null } : null,
+      tickets,
+    };
   }
 
   return {
+    // ---------- 統計工具（頁面也會用） ----------
+    totalOf: (b) => b.tickets.length,
+    remainingOf: (b) => b.tickets.filter((t) => !t.drawnBy).length,
+    prizeRemaining: (b, i) => b.tickets.filter((t) => t.prize === i && !t.drawnBy).length,
+
     // ---------- 登入（示範版：只輸入暱稱，沒有密碼） ----------
     async currentUser() {
       return read(K_USER, null);
@@ -52,55 +110,121 @@ const Store = (() => {
       localStorage.removeItem(K_USER);
     },
 
-    // ---------- 上架商品 ----------
-    // listing 欄位：id, packId, cardNo, cardName, rare, condition, price, qty,
-    //              delivery, note, photo(dataURL|null), status('active'|'off'),
-    //              sellerId, sellerName, createdAt, updatedAt
-    async listAll() {
-      return read(K_LISTINGS, []);
+    // ---------- 獎賞箱 ----------
+    async listPublicBoxes() {
+      return read(K_BOXES, []).filter((b) => b.status === "active");
     },
-    async listActive() {
-      return read(K_LISTINGS, []).filter((x) => x.status === "active" && x.qty > 0);
+    async getBox(id) {
+      return read(K_BOXES, []).find((b) => b.id === id) || null;
     },
-    async listMine() {
+    async listMyBoxes() {
       const u = requireUser();
-      return read(K_LISTINGS, []).filter((x) => x.sellerId === u.id);
+      return read(K_BOXES, []).filter((b) => b.sellerId === u.id);
     },
-    async add(data) {
+    async createBox(input) {
       const u = requireUser();
-      const all = read(K_LISTINGS, []);
-      const now = new Date().toISOString();
-      const item = {
-        ...data,
+      const all = read(K_BOXES, []);
+      const box = { ...buildBox(input), id: newId(), status: "active", sellerId: u.id, sellerName: u.name, createdAt: now(), updatedAt: now() };
+      all.unshift(box);
+      write(K_BOXES, all);
+      return box;
+    },
+    async updateBox(id, input) {
+      const u = requireUser();
+      const all = read(K_BOXES, []);
+      const b = requireOwnBox(all, id, u);
+      if (b.tickets.some((t) => t.drawnBy)) throw new Error("已經有人抽過，不能再修改（可以下架）");
+      Object.assign(b, buildBox(input), { updatedAt: now() }); // 重新產生籤
+      write(K_BOXES, all);
+      return b;
+    },
+    async setBoxStatus(id, status) {
+      const u = requireUser();
+      const all = read(K_BOXES, []);
+      const b = requireOwnBox(all, id, u);
+      b.status = status === "active" ? "active" : "off";
+      b.updatedAt = now();
+      write(K_BOXES, all);
+      return b;
+    },
+    async removeBox(id) {
+      const u = requireUser();
+      const all = read(K_BOXES, []);
+      requireOwnBox(all, id, u);
+      write(K_BOXES, all.filter((b) => b.id !== id));
+    },
+
+    // ---------- 抽籤 ----------
+    // ticketNo：1 ~ 總籤數；傳 null 代表隨機抽一張還沒被抽的籤
+    async draw(boxId, ticketNo = null) {
+      const u = requireUser();
+      const all = read(K_BOXES, []);
+      const b = all.find((x) => x.id === boxId);
+      if (!b || b.status !== "active") throw new Error("這個獎賞箱目前無法抽");
+      if (b.sellerId === u.id) throw new Error("不能抽自己的獎賞箱");
+
+      const open = b.tickets.map((t, i) => (t.drawnBy ? -1 : i)).filter((i) => i >= 0);
+      if (!open.length) throw new Error("已經全部抽完了");
+      let idx;
+      if (ticketNo == null) idx = open[randInt(open.length)];
+      else {
+        idx = ticketNo - 1;
+        if (!b.tickets[idx]) throw new Error("沒有這張籤");
+        if (b.tickets[idx].drawnBy) throw new Error("這張籤已經被抽走了");
+      }
+
+      const t = b.tickets[idx];
+      t.drawnBy = u.name;
+      t.drawnAt = now();
+      const prize = b.prizes[t.prize];
+      const isLast = open.length === 1;
+      if (isLast && b.lastPrize) b.lastPrize.winner = u.name;
+      b.updatedAt = now();
+
+      const record = {
         id: newId(),
-        status: "active",
-        sellerId: u.id,
-        sellerName: u.name,
-        createdAt: now,
-        updatedAt: now,
+        boxId: b.id,
+        boxTitle: b.title,
+        sellerName: b.sellerName,
+        userId: u.id,
+        userName: u.name,
+        price: b.price,
+        ticketNo: idx + 1,
+        tier: tierName(t.prize),
+        card: card(prize),
+        lastPrize: isLast && b.lastPrize ? card(b.lastPrize) : null,
+        at: now(),
       };
-      all.unshift(item);
-      write(K_LISTINGS, all);
-      return item;
+      const draws = read(K_DRAWS, []);
+      draws.unshift(record);
+      write(K_BOXES, all);
+      write(K_DRAWS, draws);
+      return record;
     },
-    async update(id, patch) {
+    async myDraws() {
       const u = requireUser();
-      const all = read(K_LISTINGS, []);
-      const it = requireOwn(all, id, u);
-      Object.assign(it, patch, { updatedAt: new Date().toISOString() });
-      write(K_LISTINGS, all);
-      return it;
+      return read(K_DRAWS, []).filter((d) => d.userId === u.id);
     },
-    async remove(id) {
+    async drawsOfBox(boxId) {
       const u = requireUser();
-      const all = read(K_LISTINGS, []);
-      requireOwn(all, id, u);
-      write(K_LISTINGS, all.filter((x) => x.id !== id));
+      const b = await this.getBox(boxId);
+      if (!b || b.sellerId !== u.id) throw new Error("只能查看自己獎賞箱的紀錄");
+      return read(K_DRAWS, []).filter((d) => d.boxId === boxId);
     },
   };
 })();
 
-// 共用：避免使用者輸入的文字被當成 HTML 執行
+// ===== 共用小工具 =====
+// 第 i 個獎賞的名稱：A賞、B賞…
+function tierName(i) {
+  return String.fromCharCode(65 + i) + "賞";
+}
+// 避免使用者輸入的文字被當成 HTML 執行
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+// 卡圖路徑：img/<版本>/<編號>_<稀有度>.jpg（原盒=BOX、散包=PACK）
+function cardImg(packId, no, rare) {
+  const r = { 原盒: "BOX", 散包: "PACK" }[rare] || rare;
+  return `img/${String(packId).toLowerCase()}/${no}_${r}.jpg`;
 }
