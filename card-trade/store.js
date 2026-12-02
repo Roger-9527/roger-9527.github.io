@@ -119,6 +119,17 @@ const Store = (() => {
       localStorage.removeItem(K_USER);
     },
 
+    // ---------- 示範獎賞箱：第一次造訪時自動建立（刪掉後不會再出現） ----------
+    async seedDemo(inputs) {
+      if (localStorage.getItem("ct_kuji_seeded")) return;
+      const all = read(K_BOXES, []);
+      inputs.forEach((input) => {
+        all.push({ ...buildBox(input), id: "demo-" + newId(), status: "active", sellerId: "demo", sellerName: "官方示範", createdAt: now(), updatedAt: now() });
+      });
+      write(K_BOXES, all);
+      localStorage.setItem("ct_kuji_seeded", "1");
+    },
+
     // ---------- 獎賞箱 ----------
     async listPublicBoxes() {
       return read(K_BOXES, []).filter((b) => b.status === "active");

@@ -17,9 +17,19 @@ function inBoxes(packId, no, rare) {
 }
 
 // ===== 獎賞箱列表 =====
+let boxFilter = "open";
 function renderBoxes() {
-  document.getElementById("boxSection").hidden = !boxes.length;
-  document.getElementById("boxRow").innerHTML = boxes
+  const shown = boxFilter === "open" ? boxes.filter((b) => Store.remainingOf(b) > 0) : boxes;
+  const row = document.getElementById("boxRow");
+  if (!shown.length) {
+    row.innerHTML = `
+      <div class="box-empty">
+        <p>${boxes.length ? "目前沒有抽獎中的獎賞箱" : "還沒有獎賞箱"}</p>
+        <a class="btn-primary" href="admin.html">＋ 開一個獎賞箱</a>
+      </div>`;
+    return;
+  }
+  row.innerHTML = shown
     .map((b) => {
       const top = b.prizes[0];
       const total = Store.totalOf(b), left = Store.remainingOf(b);
@@ -41,6 +51,13 @@ function renderBoxes() {
     })
     .join("");
 }
+document.getElementById("boxFilter").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-f]");
+  if (!btn) return;
+  boxFilter = btn.dataset.f;
+  document.querySelectorAll("#boxFilter [data-f]").forEach((b) => b.classList.toggle("active", b === btn));
+  renderBoxes();
+});
 
 // ===== 版本分類列 =====
 function renderPacks() {
@@ -167,7 +184,10 @@ document.getElementById("sortSelect").addEventListener("change", (e) => {
 });
 
 // ===== 初始化 =====
-Store.listPublicBoxes().then((bs) => {
+Store.seedDemo(demoBoxInputs())
+  .catch((e) => console.warn("示範獎賞箱建立失敗", e))
+  .then(() => Store.listPublicBoxes())
+  .then((bs) => {
   // 還沒抽完的排前面
   boxes = bs.sort((a, b) => (Store.remainingOf(b) > 0) - (Store.remainingOf(a) > 0));
   renderBoxes();

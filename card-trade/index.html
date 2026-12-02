@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>卡牌交易平台</title>
-  <link rel="stylesheet" href="style.css?v=wallet1" />
+  <link rel="stylesheet" href="style.css?v=home1" />
 </head>
 <body>
   <div class="app">
@@ -24,11 +24,19 @@
       </div>
     </header>
 
-    <!-- 獎賞箱（一番賞式抽獎） -->
-    <section class="listing-section" id="boxSection" hidden>
-      <h2>獎賞箱</h2>
-      <div class="listing-row" id="boxRow"></div>
+    <!-- ===== 獎賞箱（一番賞式抽獎）：主畫面主角 ===== -->
+    <section class="box-section" id="boxSection">
+      <div class="box-section-head">
+        <h2>🎁 獎賞箱</h2>
+        <div class="box-filter" id="boxFilter">
+          <button class="post-tab active" data-f="open">抽獎中</button>
+          <button class="post-tab" data-f="all">全部</button>
+        </div>
+      </div>
+      <div class="box-grid" id="boxRow"></div>
     </section>
+
+    <h2 class="catalog-title">卡片圖鑑</h2>
 
     <!-- 版本分類（橫向捲動） -->
     <section class="game-list" id="gameList">
@@ -57,7 +65,8 @@
 
   </div>
   <script src="data-m6.js?v=kuji1"></script>
-  <script src="store.js?v=wallet1"></script>
-  <script src="app.js?v=kuji1"></script>
+  <script src="store.js?v=home1"></script>
+  <script src="demo-boxes.js?v=home1"></script>
+  <script src="app.js?v=home1"></script>
 </body>
 </html>

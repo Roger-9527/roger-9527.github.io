@@ -249,6 +249,24 @@ a.btn-primary { color: #fff; }
 .last-won { font-size: 13px; color: #b35c00; }
 .last-won.big { font-size: 15px; background: #fff3dc; border-radius: 8px; padding: 10px; margin: 10px 0; }
 
+/* 首頁：獎賞箱主區 */
+.box-section { padding: 16px 0 8px; }
+.box-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.box-section-head h2 { font-size: 22px; }
+.box-filter { display: flex; gap: 8px; }
+.box-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--gap); }
+.box-grid .listing-card { flex: none; font-size: 14px; }
+.box-grid .lc-name { font-size: 15px; }
+.box-empty {
+  grid-column: 1 / -1; text-align: center; padding: 32px 16px; color: var(--sub);
+  background: #fff; border: 1px dashed #d6d6d6; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.catalog-title { font-size: 18px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .box-grid { grid-template-columns: repeat(2, 1fr); }
+  .box-section-head h2 { font-size: 18px; }
+}
+
 /* 錢包 */
 .btn-wallet {
   width: 100%; padding: 12px; border-radius: 22px; font-weight: 800; font-size: 15px;
