@@ -55,11 +55,10 @@ function renderRareTabs() {
   );
 }
 
-// ===== 卡圖網址（直接讀卡拍拍圖片伺服器） =====
-const IMG_BASE = "https://static.kapaipai.tw/image/card/";
+// ===== 卡圖網址（圖片存在 repo 的 img/<版本>/ 資料夾） =====
+const RARE_FILE = { 原盒: "BOX", 散包: "PACK" };
 function cardImageUrl(d, [no, name, rare]) {
-  const key = no === "000P" ? `000P-${d.packId}` : d.noSuffix.includes(name) ? name : `${name}-${d.packId}`;
-  return `${IMG_BASE}${d.gameCode}/${encodeURIComponent(key)}/${d.packId}/${no}/${encodeURIComponent(rare)}.jpg`;
+  return `img/${d.packId.toLowerCase()}/${no}_${RARE_FILE[rare] || rare}.jpg`;
 }
 
 // ===== 卡片清單 =====
@@ -104,7 +103,7 @@ function renderCards() {
 function renderSource() {
   const d = state.pack.data;
   document.getElementById("source").innerHTML = d
-    ? `資料與卡圖來源：<a href="https://trade.kapaipai.tw/" target="_blank" rel="noopener">卡拍拍</a>（${d.fetchedAt} 擷取，價格為當時最低價，僅供參考）・卡圖版權屬原權利人`
+    ? `資料與卡圖取自：<a href="https://trade.kapaipai.tw/" target="_blank" rel="noopener">卡拍拍</a>（${d.fetchedAt} 擷取，價格為當時最低價，僅供參考）・卡圖版權屬原權利人`
     : "";
 }
 
