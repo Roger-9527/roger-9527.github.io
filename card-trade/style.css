@@ -249,6 +249,21 @@ a.btn-primary { color: #fff; }
 .last-won { font-size: 13px; color: #b35c00; }
 .last-won.big { font-size: 15px; background: #fff3dc; border-radius: 8px; padding: 10px; margin: 10px 0; }
 
+/* 錢包 */
+.btn-wallet {
+  width: 100%; padding: 12px; border-radius: 22px; font-weight: 800; font-size: 15px;
+  background: #f6851b; color: #fff;
+}
+.btn-wallet:disabled { background: #e0c3a6; cursor: not-allowed; }
+.wallet-hint { font-size: 12px; color: var(--sub); margin: 8px 0 0; line-height: 1.5; }
+.or { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--sub); font-size: 12px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.wallet-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, Consolas, monospace;
+  background: #fff3e6; border: 1px solid #f9c48f; border-radius: 16px; padding: 4px 10px; font-size: 13px;
+}
+.wallet-badge small { font-family: system-ui, sans-serif; color: #b35c00; font-size: 11px; }
+
 /* 抽獎頁 */
 .kuji-head { padding: 16px 0; display: flex; flex-direction: column; gap: 8px; }
 .kuji-head h1 { font-size: 24px; }

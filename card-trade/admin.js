@@ -10,7 +10,10 @@ async function refreshAuth() {
   $("loginPanel").hidden = !!user;
   $("adminMain").hidden = !user;
   $("userArea").innerHTML = user
-    ? `<span>👤 ${esc(user.name)}</span><button class="btn-ghost" id="logoutBtn">登出</button>`
+    ? `${user.wallet
+        ? `<span class="wallet-badge" title="${esc(user.wallet)}">🦊 ${esc(user.name)}${user.chainId ? `<small>${esc(Wallet.chainName(user.chainId))}</small>` : ""}</span>`
+        : `<span>👤 ${esc(user.name)}</span>`}
+       <button class="btn-ghost" id="logoutBtn">登出</button>`
     : "";
   if (user) {
     $("logoutBtn").onclick = async () => { await Store.logout(); resetForm(); refreshAuth(); };
@@ -18,14 +21,59 @@ async function refreshAuth() {
     renderMyDraws();
   }
 }
+// 登入後：從抽獎頁來的就回去，否則刷新後台
+function afterLogin() {
+  const back = new URLSearchParams(location.search).get("back");
+  if (back && /^kuji\.html\?id=[\w-]+$/.test(back)) location.href = back;
+  else refreshAuth();
+}
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
     await Store.login($("loginName").value);
-    const back = new URLSearchParams(location.search).get("back");
-    if (back && /^kuji\.html\?id=[\w-]+$/.test(back)) location.href = back; // 從抽獎頁來的，登入後回去
-    else refreshAuth();
+    afterLogin();
   } catch (err) { alert(err.message); }
+});
+
+// ===== 錢包登入 =====
+function renderWalletHint() {
+  $("walletHint").innerHTML = Wallet.isAvailable()
+    ? "會跳出錢包視窗：先「連接」，再「簽名」確認是你本人。不會產生交易或手續費。"
+    : `這個瀏覽器沒有錢包。請先安裝 <a href="https://metamask.io/download/" target="_blank" rel="noopener">MetaMask</a>，手機請用 MetaMask App 內建瀏覽器開這個網頁。`;
+  $("walletLogin").disabled = !Wallet.isAvailable();
+}
+$("walletLogin").addEventListener("click", async () => {
+  const btn = $("walletLogin");
+  btn.disabled = true;
+  try {
+    btn.textContent = "請在錢包中確認連接…";
+    const { address, chainId } = await Wallet.connect();
+    btn.textContent = "請在錢包中簽名…";
+    const { signature } = await Wallet.signLogin(address);
+    await Store.loginWithWallet({ address, chainId, signature });
+    afterLogin();
+  } catch (err) {
+    $("walletHint").textContent = err.message;
+  } finally {
+    btn.disabled = !Wallet.isAvailable();
+    btn.textContent = "🦊 用 MetaMask 錢包登入";
+  }
+});
+
+// 錢包換帳號 → 登出（避免用 A 地址的身分操作 B 地址）；換鏈 → 更新顯示
+Wallet.onChange(async (ev) => {
+  const user = await Store.currentUser();
+  if (!user?.wallet) return;
+  if (ev.type === "accounts" && (!ev.address || ev.address.toLowerCase() !== user.wallet)) {
+    await Store.logout();
+    resetForm();
+    refreshAuth();
+    $("walletHint").textContent = "錢包帳號已切換，請重新登入。";
+  }
+  if (ev.type === "chain") {
+    await Store.loginWithWallet({ address: user.wallet, chainId: ev.chainId, signature: "kept" });
+    refreshAuth();
+  }
 });
 
 // ===== 卡片選擇（datalist） =====
@@ -251,4 +299,6 @@ async function renderMyDraws() {
 // ===== 初始化 =====
 fillPacks();
 resetPrizes();
+renderWalletHint();
+window.addEventListener("load", renderWalletHint); // 錢包擴充功能有時較晚注入
 refreshAuth();

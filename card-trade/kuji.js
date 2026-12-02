@@ -8,7 +8,7 @@ let busy = false;
 function renderUser() {
   const back = encodeURIComponent(`kuji.html?id=${boxId}`);
   $("userArea").innerHTML = user
-    ? `<span>👤 ${esc(user.name)}</span><a class="btn-ghost" href="admin.html">我抽到的</a>`
+    ? `${user.wallet ? `<span class="wallet-badge" title="${esc(user.wallet)}">🦊 ${esc(user.name)}</span>` : `<span>👤 ${esc(user.name)}</span>`}<a class="btn-ghost" href="admin.html">我抽到的</a>`
     : `<a class="top-link" href="admin.html?back=${back}">登入後抽獎</a>`;
 }
 

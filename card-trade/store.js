@@ -106,6 +106,15 @@ const Store = (() => {
       write(K_USER, user);
       return user;
     },
+    // 錢包登入：用錢包地址當身分（正式版要在伺服器驗證 signature）
+    async loginWithWallet({ address, chainId, signature }) {
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address || "")) throw new Error("錢包地址格式不對");
+      if (!signature) throw new Error("缺少簽名");
+      const addr = address.toLowerCase();
+      const user = { id: "w_" + addr, name: `${addr.slice(0, 6)}…${addr.slice(-4)}`, wallet: addr, chainId };
+      write(K_USER, user);
+      return user;
+    },
     async logout() {
       localStorage.removeItem(K_USER);
     },

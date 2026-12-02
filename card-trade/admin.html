@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>獎賞箱後台</title>
-  <link rel="stylesheet" href="style.css?v=kuji1" />
+  <link rel="stylesheet" href="style.css?v=wallet1" />
 </head>
 <body>
   <div class="app">
@@ -22,6 +22,12 @@
     <!-- ===== 未登入 ===== -->
     <section class="panel login-panel" id="loginPanel" hidden>
       <h2>登入</h2>
+
+      <button type="button" class="btn-wallet" id="walletLogin">🦊 用 MetaMask 錢包登入</button>
+      <p class="wallet-hint" id="walletHint"></p>
+
+      <div class="or"><span>或用暱稱</span></div>
+
       <form id="loginForm" class="form">
         <label>暱稱
           <input type="text" id="loginName" maxlength="20" required placeholder="例如：小智" />
@@ -92,7 +98,8 @@
   </div>
 
   <script src="data-m6.js?v=kuji1"></script>
-  <script src="store.js?v=kuji1"></script>
-  <script src="admin.js?v=kuji1"></script>
+  <script src="store.js?v=wallet1"></script>
+  <script src="wallet.js?v=wallet1"></script>
+  <script src="admin.js?v=wallet1"></script>
 </body>
 </html>
