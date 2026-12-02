@@ -185,6 +185,7 @@ document.getElementById("sortSelect").addEventListener("change", (e) => {
 
 // ===== 初始化 =====
 Store.seedDemo(demoBoxInputs())
+  .then(() => Store.seedDemo(demoBoxInputs(DEMO_BOXES_BATTLE), "ct_kuji_seeded_battle"))
   .catch((e) => console.warn("示範獎賞箱建立失敗", e))
   .then(() => Store.listPublicBoxes())
   .then((bs) => {

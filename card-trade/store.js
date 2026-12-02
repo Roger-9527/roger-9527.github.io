@@ -124,14 +124,14 @@ const Store = (() => {
     },
 
     // ---------- 示範獎賞箱：第一次造訪時自動建立（刪掉後不會再出現） ----------
-    async seedDemo(inputs) {
-      if (localStorage.getItem("ct_kuji_seeded")) return;
+    async seedDemo(inputs, flag = "ct_kuji_seeded") {
+      if (localStorage.getItem(flag)) return;
       const all = read(K_BOXES, []);
       inputs.forEach((input) => {
         all.push({ ...buildBox(input), id: "demo-" + newId(), status: "active", sellerId: "demo", sellerName: "官方示範", createdAt: now(), updatedAt: now() });
       });
       write(K_BOXES, all);
-      localStorage.setItem("ct_kuji_seeded", "1");
+      localStorage.setItem(flag, "1");
     },
 
     // ---------- 獎賞箱 ----------
@@ -261,6 +261,13 @@ const Store = (() => {
       if (clean.length > maxSize) throw new Error(`牌組最多 ${maxSize} 張`);
       write(K_DECK(u.id), clean);
       return clean;
+    },
+    // 牌組的能量屬性（1～3 種），null 代表自動
+    async getDeckEnergy() {
+      return read("ct_deck_energy_" + requireUser().id, null);
+    },
+    async saveDeckEnergy(types) {
+      write("ct_deck_energy_" + requireUser().id, types && types.length ? types : null);
     },
     // 對戰結束後結算賭注卡（同一場只會結算一次）
     // won=true：拿到對手的賭注卡；won=false：失去自己的賭注卡；won=null：平手，什麼都不動

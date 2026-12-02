@@ -21,6 +21,21 @@ const DEMO_BOXES = [
   },
 ];
 
+// 對戰用補充箱：卡多、便宜，抽完就能組出 20 張對戰牌組
+const DEMO_BOXES_BATTLE = [
+  {
+    title: "對戰補充箱（湊牌組用）",
+    price: 30,
+    prizes: [
+      ["M6-033", "RR", 1], ["M6-098", "SR", 1], ["M6-043", "R", 2], ["M6-011", "R", 2], ["M6-052", "R", 1],
+      ["M6-023", "U", 2], ["M6-067", "U", 3], ["M6-068", "U", 2], ["M6-064", "U", 2], ["M6-065", "U", 2],
+      ["M6-010", "C", 4], ["M6-022", "C", 4], ["M6-041", "C", 4], ["M6-042", "C", 3], ["M6-032", "C", 4],
+      ["M6-050", "C", 3], ["M6-051", "C", 2], ["M6-063", "C", 3],
+    ],
+    last: ["M6-109", "SAR"],
+  },
+];
+
 // 把 [編號, 稀有度] 轉成完整卡片資料（從 PACK_M6 查卡名）
 function demoCard(no, rare) {
   const c = PACK_M6.cards.find((c) => c[0] === no && c[2] === rare);
@@ -28,8 +43,8 @@ function demoCard(no, rare) {
   return { packId: PACK_M6.packId, cardNo: c[0], cardName: c[1], rare: c[2] };
 }
 
-function demoBoxInputs() {
-  return DEMO_BOXES.map((b) => ({
+function demoBoxInputs(list = DEMO_BOXES) {
+  return list.map((b) => ({
     title: b.title,
     price: b.price,
     prizes: b.prizes.map(([no, rare, qty]) => ({ ...demoCard(no, rare), qty })),

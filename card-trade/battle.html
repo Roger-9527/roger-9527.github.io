@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>卡牌對戰</title>
-  <link rel="stylesheet" href="style.css?v=battle1" />
+  <link rel="stylesheet" href="style.css?v=battle2" />
 </head>
 <body>
   <div class="app">
@@ -17,7 +17,7 @@
       </div>
     </header>
 
-    <p class="demo-note">示範版：收藏只存在這台裝置的瀏覽器；對戰透過 PeerJS 讓兩台裝置直接連線。輸家的賭注卡會從輸家收藏移除、加入贏家收藏。</p>
+    <p class="demo-note">示範版：收藏只存在這台裝置的瀏覽器；對戰透過 PeerJS 讓兩台裝置直接連線。對戰數值（招式、HP）是本站自行設計，不是卡面官方資料。</p>
 
     <!-- 未登入 -->
     <section class="panel login-panel" id="vLogin" hidden>
@@ -31,7 +31,10 @@
       <div class="battle-lobby">
         <section class="panel">
           <h2>我的牌組 <small id="deckCount"></small></h2>
-          <p class="muted">從收藏挑 <strong id="deckSize"></strong> 張卡組成牌組。牌組裡的卡不能拿來當賭注。</p>
+          <p class="muted">從收藏挑 <strong id="deckSize"></strong> 張（同名最多 2 張，至少 1 張基礎寶可夢）。點卡片加入／移除，牌組裡的卡不能當賭注。</p>
+          <div class="deck-errors" id="deckErrors"></div>
+          <div class="energy-row"><span>能量屬性（1～3 種）：</span><span id="energyPick"></span></div>
+          <div class="detail-box" id="collDetail">點卡片可以看招式和數值</div>
           <div class="coll-grid" id="collGrid"></div>
         </section>
 
@@ -48,17 +51,18 @@
           <div class="room-box" id="roomBox" hidden>
             <div class="muted">把這個代碼給對手：</div>
             <div class="room-code" id="roomCode"></div>
-            <div class="muted" id="roomStatus">等待對手加入…</div>
+            <div class="muted">等待對手加入…</div>
             <button class="btn-ghost" id="cancelRoom">取消</button>
           </div>
 
           <h3 class="sub-title">規則</h3>
           <ul class="rules">
-            <li>牌組 <b id="ruleDeck"></b> 張，開局第 1 張自動上場，再抽 3 張手牌。</li>
-            <li>每回合抽 1 張，戰鬥卡 +1 能量。能量夠才能攻擊，攻擊後回合結束。</li>
-            <li>可以把手牌放到備戰區（最多 3 張），每回合可撤退交換 1 次。</li>
-            <li>擊倒對手戰鬥卡得 1 分（RR / SR / SAR / MUR 得 2 分），先拿 <b id="ruleWin"></b> 分獲勝。</li>
-            <li>對戰前雙方各放至少 1 張賭注卡，雙方都按「同意」才開始。<b>贏家拿走對手的賭注卡。</b></li>
+            <li>牌組 <b id="ruleDeck"></b> 張。開局手牌 5 張，雙方選好戰鬥寶可夢和備戰（最多 3）後擲硬幣決定先攻。</li>
+            <li>每回合抽 1 張。<b>能量區</b>每回合產生 1 個能量，可以貼給自己任一隻寶可夢（先攻第 1 回合沒有）。</li>
+            <li>可以放基礎寶可夢、進化（雙方第一回合和剛上場的不行）、用物品、支援者每回合 1 張、撤退每回合 1 次（要丟能量）。</li>
+            <li>攻擊後回合結束。打到弱點 +20；有中毒、睡眠、麻痺。</li>
+            <li>擊倒得分：一般 1 分、ex 2 分、超級 ex 3 分，先拿 <b id="ruleWin"></b> 分獲勝。</li>
+            <li>對戰前雙方各放至少 1 張賭注卡，雙方都同意才開始。<b>贏家拿走對手的賭注卡。</b></li>
           </ul>
 
           <h3 class="sub-title">對戰紀錄</h3>
@@ -105,9 +109,10 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="store.js?v=battle1"></script>
-  <script src="battle-engine.js?v=battle1"></script>
+  <script src="store.js?v=battle2"></script>
+  <script src="card-data.js?v=battle2"></script>
+  <script src="battle-engine.js?v=battle2"></script>
   <script src="net.js?v=battle1"></script>
-  <script src="battle.js?v=battle1"></script>
+  <script src="battle.js?v=battle2"></script>
 </body>
 </html>
